@@ -1,4 +1,7 @@
 {
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "npm install",
   "outputDirectory": "public",
   "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index.js" }],
   "functions": { "api/index.js": { "maxDuration": 30, "includeFiles": "src/**" } }
