@@ -27,4 +27,17 @@ function must(res) {
   return res.data;
 }
 
-module.exports = { HttpError, wrap, dbError, must };
+// Read every row of a query, paging past PostgREST's 1000-row cap. make() must return a fresh builder.
+async function fetchAll(make, { pageSize = 1000, maxPages = 20 } = {}) {
+  const out = [];
+  for (let i = 0; i < maxPages; i++) {
+    const rows = must(await make().range(i * pageSize, (i + 1) * pageSize - 1));
+    out.push(...rows);
+    if (rows.length < pageSize) break;
+  }
+  return out;
+}
+
+const chunk = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; };
+
+module.exports = { HttpError, wrap, dbError, must, fetchAll, chunk };

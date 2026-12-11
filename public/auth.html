@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F6F7FB">
+  <title>Sign in - Reachwise</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body>
+  <div class="auth">
+    <main class="auth-form-side">
+      <div class="auth-top">
+        <a class="brand" href="/" aria-label="Reachwise home"><span class="brand-mark"><i data-icon="arrow-up"></i></span><span>Reachwise</span></a>
+        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode"><i data-icon="moon" data-cls="ico-moon"></i><i data-icon="sun" data-cls="ico-sun"></i></button>
+      </div>
+      <div class="auth-card">
+        <h1 id="ttl">Welcome back</h1>
+        <p id="sub">Sign in to review drafts, run sequences and track replies.</p>
+        <div class="banner ok hide" id="ok" role="status"><i data-icon="check"></i><div id="ok-msg"></div></div>
+        <form id="form" novalidate>
+          <div class="field"><label for="email">Work email</label><input class="input" id="email" type="email" autocomplete="email" required placeholder="you@company.com" autofocus><div class="field-err" id="e-email" aria-live="polite"></div></div>
+          <div class="field"><label for="password">Password</label>
+            <div class="pw-wrap"><input class="input" id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters"><button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button></div>
+            <div class="pw-meter hide" id="meter" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="field-err" id="e-pw" aria-live="polite"></div></div>
+          <div class="form-error hide" id="err" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-lg" id="submit">Sign in</button>
+        </form>
+        <p class="auth-switch" id="switch">New to Reachwise? <button type="button" id="to-signup">Create an account</button></p>
+      </div>
+      <p class="muted small">By continuing you agree to use Reachwise only for lawful outreach. <a href="/">Back to site</a></p>
+    </main>
+    <aside class="auth-art" aria-hidden="true">
+      <div class="auth-art-inner">
+        <h2>Outreach that earns replies, not spam folders.</h2>
+        <ul>
+          <li><i data-icon="shield"></i><span>Every message is safety-checked before you can approve it.</span></li>
+          <li><i data-icon="check"></i><span>You approve each sequence once. Later steps send only if they still pass.</span></li>
+          <li><i data-icon="ban"></i><span>Unsubscribes and suppressions are enforced on every send.</span></li>
+        </ul>
+        <div class="auth-note">LinkedIn is copy-ready drafts only. Reachwise never automates or scrapes it.</div>
+      </div>
+    </aside>
+  </div>
+  <script src="/vendor/supabase-2.120.0.js"></script>
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

@@ -5,6 +5,15 @@ const config = {
   port: parseInt(process.env.PORT, 10) || 3000,
   get supabaseUrl() { return process.env.SUPABASE_URL || ''; },
   get supabaseAnonKey() { return process.env.SUPABASE_ANON_KEY || ''; },
+  // Server-only secrets. The service-role key is used ONLY via src/admin.js (cron, unsubscribe, webhook routes).
+  get serviceRoleKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY || ''; },
+  get resendKey() { return process.env.RESEND_API_KEY || ''; },
+  get resendWebhookSecret() { return process.env.RESEND_WEBHOOK_SECRET || ''; },
+  get cronSecret() { return process.env.CRON_SECRET || ''; },
+  get appUrl() { return (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, ''); },
+  // HMAC key for unsubscribe tokens. A fixed default exists ONLY in dev mode; everywhere else UNSUB_SECRET is required
+  // (without it unsubscribe links cannot be signed, so sending is blocked with code unsub_not_configured).
+  get unsubSecret() { return process.env.UNSUB_SECRET || (this.devMode ? 'dev-only-unsub-secret' : ''); },
   get anthropicKey() { return process.env.ANTHROPIC_API_KEY || ''; },
   anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
   get isProduction() { return process.env.NODE_ENV === 'production' || !!process.env.VERCEL; },

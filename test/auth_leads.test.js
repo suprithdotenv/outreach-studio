@@ -87,8 +87,9 @@ test('CSV import adds valid rows and reports bad rows', async () => {
   const r = await api.post('/leads/import', { csv });
   assert.equal(r.status, 200);
   assert.equal(r.body.imported, 2);
-  assert.equal(r.body.failed, 3);
-  assert.deepEqual(r.body.errors.map((e) => e.line).sort(), [3, 4, 6]);
+  assert.equal(r.body.failed, 2);
+  assert.equal(r.body.skipped, 1); // in-file duplicate is skipped, not an error
+  assert.deepEqual(r.body.errors.map((e) => e.line).sort(), [3, 4]);
   assert.equal((await api.post('/leads/import', { csv: '' })).status, 400);
   assert.equal((await api.post('/leads/import', { csv: 'foo,bar\n1,2' })).status, 400);
 });
@@ -103,7 +104,7 @@ test('XSS payload is stored verbatim as data (escaping is a frontend concern)', 
 
 test('frontend escapes user content (static check)', () => {
   const fs = require('fs'); const path = require('path');
-  const dir = path.join(__dirname, '..', 'public', 'js');
-  const src = fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
-  assert.match(src, /&lt;|textContent|function esc/);
+  const pub = path.join(__dirname, '..', 'public', 'app');
+  assert.match(fs.readFileSync(path.join(pub, 'api.js'), 'utf8'), /export function esc/);
+  assert.match(fs.readFileSync(path.join(pub, 'ui.js'), 'utf8'), /esc\(v\)/);
 });
