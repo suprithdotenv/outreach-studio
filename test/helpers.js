@@ -1,0 +1,35 @@
+// Force dev mode (in-memory db) and template LLM before the app loads.
+process.env.DEV_MODE = '1';
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_ANON_KEY = '';
+process.env.ANTHROPIC_API_KEY = '';
+const request = require('supertest');
+const app = require('../src/server');
+
+const AUTH = { Authorization: 'Bearer test-token' };
+const api = {
+  get: (p) => request(app).get(`/api${p}`).set(AUTH),
+  post: (p, b) => request(app).post(`/api${p}`).set(AUTH).send(b || {}),
+  put: (p, b) => request(app).put(`/api${p}`).set(AUTH).send(b || {}),
+  del: (p) => request(app).delete(`/api${p}`).set(AUTH),
+};
+let n = 0;
+const uniq = () => `${Date.now()}${++n}`;
+async function mkLead(over = {}) {
+  const r = await api.post('/leads', { name: 'Ada Lovelace', email: `a${uniq()}@example.com`, company: 'Acme', job_title: 'CTO', ...over });
+  if (r.status !== 201) throw new Error('mkLead failed: ' + JSON.stringify(r.body));
+  return r.body;
+}
+async function mkMsg(lead, channel = 'linkedin') {
+  const r = await api.post('/messages/generate', { lead_id: lead.id, channel });
+  if (r.status !== 201) throw new Error('mkMsg failed: ' + JSON.stringify(r.body));
+  return r.body;
+}
+async function sendMsg(lead, channel = 'linkedin') {
+  const m = await mkMsg(lead, channel);
+  await api.post(`/messages/${m.id}/approve`);
+  const r = await api.post(`/messages/${m.id}/mark-sent`);
+  if (r.status !== 200) throw new Error('send failed: ' + JSON.stringify(r.body));
+  return r.body;
+}
+module.exports = { app, request, api, AUTH, mkLead, mkMsg, sendMsg, uniq };

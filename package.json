@@ -1,0 +1,25 @@
+{
+  "name": "ai-lead-outreach-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI lead discovery and outreach MVP (Express + Supabase)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "DEV_MODE=1 node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.5.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
