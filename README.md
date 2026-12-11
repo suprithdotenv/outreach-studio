@@ -1,11 +1,13 @@
-# Outreach Studio (MVP)
+# Reachwise (formerly Outreach Studio)
 
 Define a target audience (ICP), manage leads, generate personalized LinkedIn messages and cold emails, run safety validation, approve/edit/reject, and track follow-ups. Express API + vanilla JS frontend + Supabase (Postgres + Auth).
 
+Reachwise: personalized, compliant cold outreach with a human in the loop. Multi-step email sequences, review queue, pipeline, safety validation on every message, unsubscribe + suppression handling, daily limits, optional real sending through Resend (otherwise a mailto/copy fallback), and a daily Vercel Cron. LinkedIn is copy-ready drafts only.
+
 ## Setup
 1. `npm install`
-2. Create a Supabase project, then run `supabase/schema.sql` in the SQL editor (tables, indexes, RLS, signup trigger).
-3. `cp .env.example .env` and fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` (anon key only; the service-role key is never used). Optionally set `ANTHROPIC_API_KEY` (default model `claude-sonnet-5-5`, override with `ANTHROPIC_MODEL`).
+2. Create a Supabase project. **Fresh database:** run `supabase/schema.sql` (v1 + v2: tables, indexes, RLS, compliance triggers, grants). **Existing v1 database:** run only `supabase/migrations/002_v2.sql`. Both files are idempotent and safe to re-run, including after v2 data exists.
+3. `cp .env.example .env` and fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` (browser-safe values). Server-only extras are listed in `.env.example`. Optionally set `ANTHROPIC_API_KEY` (default model `claude-sonnet-5-5`, override with `ANTHROPIC_MODEL`).
 4. `npm start`, open http://localhost:3000, create an account on the sign-in page.
 5. `npm test`
 
@@ -15,15 +17,63 @@ The browser sends the user's Supabase JWT to `/api`; the server forwards it to S
 Opt-in only: set `DEV_MODE=1` (e.g. `npm run dev`) with the Supabase vars unset. Data is in memory (lost on restart) and **any bearer token is accepted as one shared local user**. Without Supabase config and without `DEV_MODE=1`, `/api` returns 503 (except `/api/health`, `/api/config`). Dev mode is never enabled when `NODE_ENV=production` or on Vercel.
 
 ## Deploy to Vercel
-1. Run `supabase/schema.sql` in your Supabase project (SQL editor).
+1. Database: fresh project -> run `supabase/schema.sql`; existing v1 project -> run `supabase/migrations/002_v2.sql` (SQL editor).
 2. Push the repo and import it in Vercel (framework preset: Other; no build command).
-3. Set environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, optionally `ANTHROPIC_API_KEY` (and `ANTHROPIC_MODEL`). Do not set `DEV_MODE`. Never add the service-role key.
-4. Deploy. `vercel.json` rewrites `/api/*` to the serverless function `api/index.js` (the Express app); `public/` is served statically.
+3. Set environment variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `UNSUB_SECRET` (required: without it sends are blocked with `unsub_not_configured`; the built-in default exists only in `DEV_MODE`), `APP_URL`; optionally `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`. Do not set `DEV_MODE`.
+4. Deploy. `vercel.json` rewrites `/api/*` and `/u/*` (unsubscribe page) to the serverless function `api/index.js` (the Express app); `public/` is served statically. It also registers the cron `0 9 * * *` calling `/api/cron/run`; Vercel sends `Authorization: Bearer $CRON_SECRET` automatically.
 5. In Supabase Auth settings, set the Site URL / redirect URLs to your Vercel domain.
 
-The browser gets `SUPABASE_URL` and the anon key from `/api/config` (no token needed); the anon key is public by design and protected by RLS. The Supabase browser library is vendored at `public/vendor/` (no third-party script CDN). A CSP and other security headers are set in `src/server.js`; `connect-src` allows your Supabase origin from `SUPABASE_URL`.
+The browser gets `SUPABASE_URL` and the anon key from `/api/config` (no token needed); the anon key is public by design and protected by RLS. The Supabase browser library is vendored at `public/vendor/` (no third-party script CDN). A CSP and other security headers are set in `src/server.js` and, for static files, by the `headers` block in `vercel.json` (which deliberately excludes `/u/*` and `/api/*`: the unsubscribe page sets its own relaxed `style-src`); `connect-src` allows your Supabase origin from `SUPABASE_URL`.
 
 Rate limiting (60 requests/minute per user, override with `RATE_LIMIT_MAX`) applies to generate, regenerate, validate and CSV import. It is in-memory per serverless instance, so it is best-effort on Vercel, not a global limit.
+
+## Service-role key (trust boundary)
+`SUPABASE_SERVICE_ROLE_KEY` bypasses RLS. It is read only in `src/admin.js`, which only `src/routes/cron.js`, `src/routes/public.js` (unsubscribe) and `src/routes/webhooks.js` import. Each is gated by a secret or signature (`CRON_SECRET` bearer, HMAC-signed unsubscribe token, Svix signature) and scopes writes to the targeted rows by `user_id`. Every other route uses the caller's JWT, so RLS applies. The key is never returned by `/api/config`.
+
+## Email sending
+- `RESEND_API_KEY` set: `POST /api/messages/:id/send` sends through Resend. You need a verified sending domain (SPF/DKIM/DMARC) in Resend; `profiles.sender_email` must use it.
+- Not set: nothing is sent. `/send` returns a `mailto:` link and copy text; after you send it yourself, `POST /api/messages/:id/mark-sent` records it (same history/limits).
+- Every send is blocked unless: message approved and safety PASS (re-validated at send time), lead not do-not-contact/replied/unsubscribed, address not suppressed, enrolment active, daily limit not reached, and the sender name, sender email and physical address are set in settings. Every email gets a footer (physical address + unsubscribe link) and `List-Unsubscribe` + `List-Unsubscribe-Post` headers. The `[Your name]` placeholder is replaced by the sender name.
+- Cron (`/api/cron/run`): for each due enrolment of an active campaign it sends the current step only if that step's message is approved and still passes every guard; if no message exists yet it drafts one (PASS only) as pending for review and never auto-sends unapproved text. After a send the enrolment advances to the next step after its `delay_days`. Replied/unsubscribed/do-not-contact leads stop their enrolments. In mailto mode the cron only drafts.
+
+## API (all under `/api`, JSON, `Authorization: Bearer <supabase access token>` unless noted)
+Errors are `{error, details?}`; send/approval guard failures put `{code, validation?, missing?}` in `details` (codes: `not_approved`, `already_sent`, `safety_fail`, `lead_blocked`, `suppressed`, `no_email`, `profile_incomplete`, `daily_limit` (429), `outside_window`, `enrollment_inactive`, `provider_error` (502), `conflict`).
+
+**Leads**
+- `GET /leads?q=&status=&stage=&campaign=&sort=[-]created_at|updated_at|name|lead_score|position&page=&page_size=` returns an array; total in the `X-Total-Count` header (without `page` it returns all rows up to 1000). Lead fields include `pipeline_stage` (new|contacted|replied|meeting|won|lost), `position`, `source` (manual|csv), `unsubscribed_at`, `notes`, `tags[]`.
+- `POST /leads`, `GET|PUT|DELETE /leads/:id` (PUT accepts `notes`, `tags`; a status change to `replied`/`do_not_contact` stops sequences and adds suppression for DNC).
+- `PATCH /leads/:id/stage {stage, position?}` kanban move (moving to `replied` also marks the lead replied). `GET /leads/:id/timeline` merged history + messages. `GET /leads/:id/history`. `POST /leads/:id/replied {content?}` logs a reply and stops sequences. `POST /leads/:id/score`, `POST /leads/score-all`.
+- `POST /leads/bulk {ids (<=200), action: delete|status|enroll|score|tag, status?|campaign_id?|tag?, mode?: add|remove}` returns `{done, skipped:[{id, reason}]}`.
+- `POST /leads/import/preview {csv, mapping?}` returns `{headers, mapping, sample, total_rows, will_create, duplicates[], duplicate_count, invalid[], invalid_count}`; `POST /leads/import {csv|rows[], mapping?: {name,email,company,job_title,linkedin_url,industry,location,notes: headerName}, onDuplicate?: skip|update, campaign_id?}` returns `{created, updated, skipped, invalid:[{line,error}]}` (plus legacy `imported, failed, errors`). Max 2000 rows; dedupe by lower(email) against existing leads and within the file. `rows[]` accepts already-mapped objects if the client parses the CSV itself.
+
+**Campaigns and sequences**
+- `GET|POST /campaigns`, `GET|PUT|DELETE /campaigns/:id` (fields add `status` (read-only here), `send_window_start`/`send_window_end` hours in the user's time zone; both null = no window).
+- `GET|PUT /campaigns/:id/steps` (PUT `{steps:[{delay_days, subject_hint?, body_hint?}]}`, 1-5 steps, replaces the list, step 1 delay forced to 0).
+- `POST /campaigns/:id/enroll {leadIds[] | filter:{status?,stage?,min_score?}}` returns `{enrolled, skipped:[{id,reason}]}` (max 500; skips no email / DNC / replied / suppressed / already enrolled).
+- `POST /campaigns/:id/launch` (needs >=1 step), `POST /campaigns/:id/pause`. `POST /campaigns/:id/generate` creates pending drafts for all steps of active enrolments (max 25 per call; returns `{created, failed_safety, existing, remaining}`; call again while `remaining > 0`).
+- `GET /enrollments?campaign=&status=`, `POST /enrollments/:id/stop`.
+
+**Messages**
+- v1 routes unchanged: `GET /messages?status=`, `POST /messages/generate`, `GET|PUT /messages/:id`, `/validate`, `/approve`, `/reject`, `/regenerate`, `/mark-sent`. Messages now carry `step_no`, `enrollment_id`, `send_status` (none|queued|sent|failed|bounced), `provider_message_id`, `error`.
+- `GET /queue?campaign=&validation=PASS|FAIL&channel=&status=pending|approved` returns messages with `lead`. `POST /messages/approve-bulk {ids<=100}` returns `{approved[], skipped:[{id,reason}]}` (FAIL never approved).
+- `POST /messages/:id/send` returns `{mode:'resend', sent:true, message}` or `{mode:'mailto', sent:false, to, subject, body, mailto, copyText}` (then confirm with `/mark-sent`). `/mark-sent` on email runs the same guards (including the daily limit) but never calls the provider.
+
+**Other**
+- `GET /replies` recorded inbound replies with `lead`. `GET|POST /suppressions {email, reason?: do_not_contact|bounce}`, `DELETE /suppressions/:id` (unsubscribe/complaint entries cannot be removed).
+- `GET /analytics?range=7|30|90` returns `{sent, replies, reply_rate (percent), unsubscribes, funnel:{enrolled,sent,replied,meeting,won}, series:[{date,sent,replies,unsubscribes}]}` (UTC days; funnel is all-time).
+- `GET /dashboard` v1 counts plus `pending_review, active_enrollments, emails_sent, replies`.
+- `GET|PUT /settings` (`sender_name, sender_email, reply_to, signature, daily_limit 1-200, timezone, physical_address, onboarding_done, full_name, company, role`; GET adds `sent_today`). `GET /email/status` returns `{provider:'resend'|'mailto', ai:'anthropic'|'template', unsubscribe_configured, profile_ready, missing[]}`.
+- Public (no JWT): `GET /u/:token` confirmation page, `POST /u/:token` unsubscribes (also the one-click endpoint); `POST /api/webhooks/resend` (Svix signature; handles `email.bounced`, `email.complained`, `email.received`); `GET|POST /api/cron/run` (`Authorization: Bearer $CRON_SECRET`, otherwise 401).
+
+## Frontend (no build step)
+Static files in `public/`, vanilla ES modules and CSS, compatible with the CSP in `src/server.js` (no inline scripts, styles or event-handler attributes; dynamic values are applied through the CSSOM).
+- `index.html` + `landing/landing.js`: marketing page (the product demo and pricing are illustrative/presentational).
+- `auth.html` + `js/auth.js`: sign in / sign up (Supabase Auth; the refresh-token retry lives in `app/api.js`).
+- `app/index.html`: app shell, hash router (`#/dashboard`, `#/leads`, `#/pipeline`, `#/campaigns`, `#/queue`, `#/inbox`, `#/analytics`, `#/settings`), command palette (Ctrl/Cmd+K). Views are in `app/views/`.
+- `css/`: design tokens (light/dark), base, components, plus landing/app/auth styles. `prefers-reduced-motion` disables animation.
+- All rendered data goes through the auto-escaping `html` template tag in `app/ui.js`; `test/static.test.js` forbids raw `innerHTML` elsewhere.
+- Try it without Supabase: `npm run dev` (with `SUPABASE_URL`/`SUPABASE_ANON_KEY` unset), then open `/` or `/app/`.
+- Pipeline drag-and-drop uses HTML5 drag events (mouse); on touch devices and for keyboard users, use the "Move to" menu on each card.
 
 ## How it works
 - Leads come from manual entry or CSV import. Scoring is a deterministic keyword match against the audience fields.
@@ -33,11 +83,15 @@ Rate limiting (60 requests/minute per user, override with `RATE_LIMIT_MAX`) appl
 - Leads marked `replied` or `do_not_contact` get no new messages or follow-ups.
 
 ## Limitations
-- **No LinkedIn integration.** No scraping, no API, no automation of LinkedIn. "Discovery" means defining an ICP and scoring leads you add or import.
-- **The app never sends anything.** You send messages yourself; "Mark as sent" only records it.
-- Safety validation is heuristic and can miss problems or flag harmless text; a human must review every message.
-- Scoring is keyword overlap, not machine learning.
-- The Supabase session (including refresh token) is stored in browser localStorage by supabase-js and refreshed automatically; this is readable by any script on the page (mitigated by CSP).
-- Messages for a lead marked replied/do-not-contact are not auto-rejected; the server blocks approve/send and the UI hides "Mark as sent".
-- `score-all` still overwrites manual scores; reviewer attribution (`reviewed_by`) is not recorded.
-- Database behavior is covered by tests against an in-memory stand-in, not a live Supabase instance.
+- **No LinkedIn integration.** No scraping, no API, no automation of LinkedIn. LinkedIn output is copy-ready drafts; you send them yourself and mark them sent. "Discovery" means defining an ICP and scoring leads you add or import (CSV/manual only; no enrichment data source).
+- **Billing is not enabled.** Any pricing shown is presentational (no Stripe).
+- Deliverability is on you: use your own domain with SPF/DKIM/DMARC verified in Resend. No warm-up, and no reputation management beyond suppressing bounces/complaints from the webhook. Cold email carries legal duties (CAN-SPAM, GDPR, CASL); the physical address and unsubscribe link are enforced, but your lawful basis is your responsibility.
+- Vercel Hobby crons run at most once a day and functions are limited (~10s on Hobby), so a run processes a capped batch (100 enrolments, 20s budget) and sends are not real time; Pro can run the cron hourly (edit `vercel.json`). **Send windows vs the daily cron:** the cron runs once a day at 09:00 UTC, so a campaign send window only works if that run falls inside the window in the user's time zone; otherwise the step waits for the next day's run (the campaign editor shows a warning). "Send now" in the review queue ignores windows. Daily limits are checked per send without a database lock, so concurrent manual sends could slightly exceed the limit.
+- Inbound reply detection needs Resend inbound plus DNS MX setup and matches by `In-Reply-To`/`References` or sender address; otherwise use "mark replied". No open/click tracking by design.
+- Safety validation is heuristic and can miss problems or flag harmless text; a human must review every message (approval happens once per step at enrolment, then the cron sends later steps only if they are still PASS and the lead has not replied/unsubscribed).
+- Single-user accounts (no teams). The Supabase session (including refresh token) is stored in browser localStorage by supabase-js (mitigated by CSP).
+- Database behavior is covered by tests against an in-memory stand-in with mocked Resend, not a live Supabase/Resend/Claude. RLS policies, the SQL migration, Svix signature compatibility with real Resend payloads, and the real inbound payload shape need a manual smoke test on a real project.
+- A send that crashes mid-flight leaves the message in `send_status = 'queued'`; it can be claimed again after 15 minutes, or reset manually from the review queue ("Reset stuck send"). If the provider had already delivered it, the lead can receive a duplicate.
+- A do-not-contact or unsubscribed lead keeps that status through stage moves, replies and webhooks; only an explicit status change (confirmed in the UI) lifts do-not-contact, and an unsubscribe is never lifted. Starting an unsubscribed/DNC email to the same address by other means is blocked by the suppression list.
+- A one-off email draft is refused for a lead in an active sequence; the reverse (enrolling a lead that already has a one-off email draft) is not checked.
+- Unresolved `[placeholders]` (anything in square brackets) block sending with `placeholder_unresolved`; `[Your name]` is filled from the sender name (or profile full name) when the draft is generated.

@@ -2,6 +2,8 @@
 
 Source of truth for all agents. Time budget: working MVP fast; no over-engineering.
 
+> **v2 direction (supersedes conflicting MVP lines below; see PLAN.md):** product is now a sellable, polished SaaS ("Reachwise") with a public landing page, app shell, multi-step sequences, real email sending via Resend (mailto/copy fallback), unsubscribe + do-not-contact + daily limits, Vercel Cron follow-ups, and rich animated UI. "No automatic sending" and "no unnecessary animation" are relaxed: sending happens only for human-approved, safety-PASS messages; LinkedIn stays copy-ready drafts only (no automation or scraping).
+
 ## Objective
 Users define a target audience, discover/manage leads, generate personalized LinkedIn messages and cold emails, validate them for safety, approve/edit/reject them, manage follow-ups, and track outreach status. Must be functional end to end, not a static UI.
 

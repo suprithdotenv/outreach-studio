@@ -3,6 +3,9 @@ process.env.DEV_MODE = '1';
 process.env.SUPABASE_URL = '';
 process.env.SUPABASE_ANON_KEY = '';
 process.env.ANTHROPIC_API_KEY = '';
+process.env.RESEND_API_KEY = '';
+process.env.CRON_SECRET = 'test-cron-secret';
+process.env.RATE_LIMIT_MAX = '100000';
 const request = require('supertest');
 const app = require('../src/server');
 
@@ -12,6 +15,7 @@ const api = {
   post: (p, b) => request(app).post(`/api${p}`).set(AUTH).send(b || {}),
   put: (p, b) => request(app).put(`/api${p}`).set(AUTH).send(b || {}),
   del: (p) => request(app).delete(`/api${p}`).set(AUTH),
+  patch: (p, b) => request(app).patch(`/api${p}`).set(AUTH).send(b || {}),
 };
 let n = 0;
 const uniq = () => `${Date.now()}${++n}`;

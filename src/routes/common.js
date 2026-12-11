@@ -9,10 +9,8 @@ async function getOwned(db, table, id, label) {
   return data;
 }
 
-async function logHistory(req, row) {
-  must(await req.db.from('outreach_history').insert({ user_id: req.user.id, message_id: null, ...row }));
-}
+const { logEvent, BLOCKED_STATUSES } = require('../services/messaging');
 
-const BLOCKED_STATUSES = ['do_not_contact', 'replied'];
+const logHistory = (req, row) => logEvent(req.db, req.user.id, row);
 
 module.exports = { getOwned, logHistory, BLOCKED_STATUSES };

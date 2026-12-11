@@ -9,7 +9,13 @@ const { auth } = require('./middleware/auth');
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // behind Vercel's proxy; needed for correct client IPs in rate limiting
-app.use(express.json({ limit: '1mb' }));
+// rawBody is kept for webhook signature verification.
+const jsonOpts = (limit) => ({ limit, verify: (req, res, buf) => { req.rawBody = buf; } });
+const jsonSmall = express.json(jsonOpts('1mb'));
+// CSV imports are sent as a JSON string; quotes/newlines double in size when escaped, so give those routes headroom
+// (the wizard caps files at ~900 KB; Vercel's own request limit is 4.5 MB).
+const jsonImport = express.json(jsonOpts('3mb'));
+app.use((req, res, next) => (/^\/api\/leads\/import(\/|$)/.test(req.path) ? jsonImport : jsonSmall)(req, res, next));
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'no-referrer');
@@ -25,9 +31,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// Public unsubscribe page (service-role scoped by signed token; see src/routes/public.js).
+app.use('/u', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/public'));
+
 const api = express.Router();
 api.get('/health', (req, res) => res.json({ ok: true }));
-// Public values only (anon key is designed to be public). Service-role key is never used.
+// Public values only (anon key is designed to be public). The service-role key is never exposed here.
 api.get('/config', (req, res) => res.json({
   supabaseUrl: config.supabaseUrl,
   supabaseAnonKey: config.supabaseAnonKey,
@@ -39,6 +48,9 @@ api.use((req, res, next) => {
   if (config.devMode || config.supabaseConfigured) return next();
   res.status(503).json({ error: 'Server is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY (or DEV_MODE=1 for local development only).' });
 });
+// Secret/signature-authenticated routes (use the service-role client). Everything below requires a user JWT.
+api.use('/cron', require('./routes/cron'));
+api.use('/webhooks', require('./routes/webhooks'));
 api.use(auth);
 // Per-user (falls back to IP) limits on expensive routes. Runs after auth so req.user is set.
 const limiter = rateLimit({
@@ -49,11 +61,18 @@ const limiter = rateLimit({
   keyGenerator: (req) => (req.user && req.user.id) || req.ip,
   handler: (req, res) => res.status(429).json({ error: 'Too many requests; slow down and try again shortly.' }),
 });
-api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/leads/import'], limiter);
+api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
+  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate'], limiter);
 api.use('/dashboard', require('./routes/dashboard'));
 api.use('/leads', require('./routes/leads'));
+api.use('/campaigns', require('./routes/sequences'));
 api.use('/campaigns', require('./routes/campaigns'));
+api.use('/enrollments', require('./routes/enrollments'));
+api.use('/analytics', require('./routes/analytics'));
+api.use('/messages', require('./routes/send'));
 api.use('/messages', require('./routes/messages'));
+api.use(require('./routes/queue'));
+api.use(require('./routes/settings'));
 api.use('/followups', require('./routes/followups'));
 api.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use('/api', api);

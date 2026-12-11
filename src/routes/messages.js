@@ -1,30 +1,18 @@
 const express = require('express');
 const { HttpError, wrap, must } = require('../http');
-const { requireUuid, validateMessageEdit, CHANNELS } = require('../validate');
+const { requireUuid, isUuid, validateMessageEdit, CHANNELS } = require('../validate');
 const { validateMessage } = require('../services/safety');
 const llm = require('../services/llm');
-const { getOwned, logHistory, BLOCKED_STATUSES } = require('./common');
+const msg = require('../services/messaging');
+const sequencer = require('../services/sequencer');
+const { getOwned, logHistory } = require('./common');
 
 const router = express.Router();
 const STATUSES = ['pending', 'approved', 'rejected', 'sent'];
 
-const vFields = (v) => ({
-  validation_result: v.result, severity: v.severity, issues: v.issues,
-  explanation: v.explanation, suggestion: v.suggestion,
-});
+const { vFields, assertContactable } = msg;
 
-function assertContactable(lead) {
-  if (BLOCKED_STATUSES.includes(lead.status)) {
-    throw new HttpError(409, `Lead is marked ${lead.status}; no outreach allowed`);
-  }
-}
-
-async function withLeads(req, messages) {
-  if (!messages.length) return messages;
-  const leads = must(await req.db.from('leads').select('id,name,company,job_title,status'));
-  const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
-  return messages.map((m) => ({ ...m, lead: byId[m.lead_id] || null }));
-}
+const withLeads = (req, messages) => msg.withLeads(req.db, messages);
 
 async function loadMessage(req) {
   return getOwned(req.db, 'generated_messages', req.params.id, 'Message');
@@ -50,10 +38,15 @@ router.post('/generate', wrap(async (req, res) => {
   if (cid) { requireUuid(cid, 'campaign_id'); campaign = await getOwned(req.db, 'campaigns', cid, 'Campaign'); }
 
   const existing = must(await req.db.from('generated_messages').select('id,approval_status')
-    .eq('lead_id', lead.id).eq('channel', b.channel).neq('approval_status', 'rejected'));
+    .eq('lead_id', lead.id).eq('channel', b.channel).is('enrollment_id', null).neq('approval_status', 'rejected'));
   if (existing.length) throw new HttpError(409, `A ${b.channel} message for this lead already exists (reject it to generate a new one)`);
+  if (b.channel === 'email') { // a one-off email next to an active sequence would double-email the lead
+    const active = must(await req.db.from('enrollments').select('id').eq('lead_id', lead.id).in('status', ['active', 'paused']).limit(1));
+    if (active.length) throw new HttpError(409, 'This lead is in an active sequence; use or edit its sequence draft instead of writing a one-off email', { code: 'in_sequence' });
+  }
 
-  const gen = await llm.generateMessage({ lead, campaign, channel: b.channel });
+  const profile = await sequencer.getProfile(req.db, req.user.id);
+  const gen = await llm.generateMessage({ lead, campaign, channel: b.channel, profile });
   const v = await validateMessage(gen);
   const row = must(await req.db.from('generated_messages').insert({
     user_id: req.user.id, lead_id: lead.id, campaign_id: campaign ? campaign.id : null,
@@ -88,21 +81,25 @@ router.post('/:id/validate', wrap(async (req, res) => {
 }));
 
 router.post('/:id/approve', wrap(async (req, res) => {
-  const m = await loadMessage(req);
-  if (m.approval_status !== 'pending') throw new HttpError(409, `Only pending messages can be approved (status: ${m.approval_status})`);
-  assertContactable(await getOwned(req.db, 'leads', m.lead_id, 'Lead'));
-  // Always re-validate server-side at approval time; never trust stored results.
-  const v = await validateMessage(m);
-  const fields = vFields(v);
-  if (v.result !== 'PASS') {
-    must(await req.db.from('generated_messages').update(fields).eq('id', m.id));
-    throw new HttpError(400, 'Message failed safety validation and cannot be approved', { validation: v });
+  res.json(await msg.approveMessage(req.db, req.user.id, await loadMessage(req)));
+}));
+
+// Approve up to 100 messages; FAIL / blocked ones are skipped with a reason, never approved.
+router.post('/approve-bulk', wrap(async (req, res) => {
+  const ids = req.body && req.body.ids;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 100 || !ids.every(isUuid)) throw new HttpError(400, 'ids must be 1-100 valid ids');
+  const approved = []; const skipped = [];
+  for (const id of [...new Set(ids)]) {
+    try {
+      const m = must(await req.db.from('generated_messages').select('*').eq('id', id).maybeSingle());
+      if (!m) { skipped.push({ id, reason: 'Message not found' }); continue; }
+      approved.push((await msg.approveMessage(req.db, req.user.id, m)).id);
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e;
+      skipped.push({ id, reason: e.message, status: e.status });
+    }
   }
-  // Atomic: only if still pending with the exact body that was validated.
-  const row = must(await req.db.from('generated_messages').update({ ...fields, approval_status: 'approved' })
-    .eq('id', m.id).eq('approval_status', 'pending').eq('body', m.body).select().maybeSingle());
-  if (!row) throw new HttpError(409, 'Message changed while approving; reload and try again');
-  res.json(row);
+  res.json({ approved, skipped });
 }));
 
 router.post('/:id/reject', wrap(async (req, res) => {
@@ -122,34 +119,43 @@ router.post('/:id/regenerate', wrap(async (req, res) => {
       .eq('lead_id', lead.id).eq('channel', m.channel).neq('approval_status', 'rejected'));
     if (others.length) throw new HttpError(409, 'Another message for this lead and channel already exists');
   }
-  const gen = await llm.generateMessage({ lead, campaign, channel: m.channel });
+  const profile = await sequencer.getProfile(req.db, req.user.id);
+  const gen = await llm.generateMessage({ lead, campaign, channel: m.channel, profile });
   const v = await validateMessage(gen);
   res.json(must(await req.db.from('generated_messages').update({
     subject: gen.subject, body: gen.body, provider: gen.provider, approval_status: 'pending', ...vFields(v),
   }).eq('id', m.id).select().single()));
 }));
 
+// Records that the user sent the message themselves (LinkedIn copy-paste, or the mailto/copy fallback for email).
+// Email goes through the full send guard (daily limit, suppression, safety, footer requirements).
 router.post('/:id/mark-sent', wrap(async (req, res) => {
   const m = await loadMessage(req);
   if (m.approval_status !== 'approved') throw new HttpError(409, 'Only approved messages can be marked as sent');
   const lead = await getOwned(req.db, 'leads', m.lead_id, 'Lead');
   assertContactable(lead);
+  if (m.channel === 'email') {
+    const out = await sequencer.sendMessage(req.db, req.user.id, m, { confirm: true });
+    if (!out.ok) throw new HttpError(out.status, out.error, { code: out.code, validation: out.validation, missing: out.missing });
+    return res.json(out.message);
+  }
   const v = await validateMessage(m);
   if (v.result !== 'PASS') {
     must(await req.db.from('generated_messages').update({ ...vFields(v), approval_status: 'pending' }).eq('id', m.id));
     throw new HttpError(400, 'Message failed safety validation and cannot be sent', { validation: v });
   }
   const sentAt = new Date().toISOString();
-  const row = must(await req.db.from('generated_messages').update({ approval_status: 'sent', sent_at: sentAt })
+  const row = must(await req.db.from('generated_messages').update({ approval_status: 'sent', send_status: 'sent', sent_at: sentAt })
     .eq('id', m.id).eq('approval_status', 'approved').eq('body', m.body).select().maybeSingle());
   if (!row) throw new HttpError(409, 'Message changed while marking as sent; reload and try again');
   await logHistory(req, {
     lead_id: lead.id, message_id: m.id, channel: m.channel, direction: 'outbound', event: 'message_sent',
     content: [m.subject, m.body].filter(Boolean).join('\n\n'),
   });
-  if (['new', 'qualified', 'unqualified'].includes(lead.status)) {
-    must(await req.db.from('leads').update({ status: 'contacted' }).eq('id', lead.id));
-  }
+  const patch = {};
+  if (['new', 'qualified', 'unqualified'].includes(lead.status)) patch.status = 'contacted';
+  if ((lead.pipeline_stage || 'new') === 'new') patch.pipeline_stage = 'contacted';
+  if (Object.keys(patch).length) must(await req.db.from('leads').update(patch).eq('id', lead.id));
   res.json(row);
 }));
 

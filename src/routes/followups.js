@@ -3,7 +3,16 @@ const { HttpError, wrap, must } = require('../http');
 const { requireUuid } = require('../validate');
 const { validateMessage } = require('../services/safety');
 const llm = require('../services/llm');
-const { getOwned, logHistory, BLOCKED_STATUSES } = require('./common');
+const msg = require('../services/messaging');
+const sequencer = require('../services/sequencer');
+const { getOwned, logHistory } = require('./common');
+
+// Blocked = replied / do-not-contact / unsubscribed, or the address is on the suppression list.
+const blockedReason = async (req, lead) => {
+  if (msg.leadBlocked(lead)) return lead.unsubscribed_at ? 'unsubscribed' : lead.status;
+  if (await msg.isSuppressed(req.db, req.user.id, lead.email)) return 'suppressed';
+  return null;
+};
 
 const router = express.Router();
 const DAY = 24 * 3600 * 1000;
@@ -26,7 +35,8 @@ router.post('/generate', wrap(async (req, res) => {
   const b = req.body || {};
   requireUuid(b.lead_id, 'lead_id');
   const lead = await getOwned(req.db, 'leads', b.lead_id, 'Lead');
-  if (BLOCKED_STATUSES.includes(lead.status)) throw new HttpError(409, `Lead is marked ${lead.status}; no follow-up allowed`);
+  const why = await blockedReason(req, lead);
+  if (why) throw new HttpError(409, `Lead is ${why}; no follow-up allowed`);
 
   const sent = must(await req.db.from('generated_messages').select('*')
     .eq('lead_id', lead.id).eq('approval_status', 'sent').order('sent_at', { ascending: false }));
@@ -38,6 +48,7 @@ router.post('/generate', wrap(async (req, res) => {
   const gen = await llm.generateMessage({
     lead, campaign: null, channel: prev.channel,
     followUp: { subject: prev.subject, body: prev.body },
+    profile: await sequencer.getProfile(req.db, req.user.id),
   });
   const v = await validateMessage(gen);
   if (v.result !== 'PASS') throw new HttpError(422, 'Generated follow-up failed safety validation', { validation: v });
@@ -59,9 +70,10 @@ async function loadPending(req) {
 router.post('/:id/mark-sent', wrap(async (req, res) => {
   const f = await loadPending(req);
   const lead = await getOwned(req.db, 'leads', f.lead_id, 'Lead');
-  if (BLOCKED_STATUSES.includes(lead.status)) {
+  const why = await blockedReason(req, lead);
+  if (why) {
     must(await req.db.from('follow_ups').update({ status: 'skipped' }).eq('id', f.id));
-    throw new HttpError(409, `Lead is marked ${lead.status}; follow-up skipped`);
+    throw new HttpError(409, `Lead is ${why}; follow-up skipped`);
   }
   const v = await validateMessage({ body: f.suggested_message });
   if (v.result !== 'PASS') throw new HttpError(400, 'Follow-up failed safety validation and cannot be sent', { validation: v });

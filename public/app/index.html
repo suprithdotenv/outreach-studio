@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F6F7FB">
+  <meta name="robots" content="noindex">
+  <title>Reachwise</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="app">
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+    <div class="side-scrim" id="side-scrim"></div>
+    <div class="main-col">
+      <header class="topbar" id="topbar"></header>
+      <div id="notices" class="col" aria-label="Notices"></div>
+      <main id="view" tabindex="-1" aria-live="off"></main>
+    </div>
+  </div>
+  <noscript><p class="muted">Reachwise needs JavaScript enabled.</p></noscript>
+  <script src="/vendor/supabase-2.120.0.js"></script>
+  <script type="module" src="/app/main.js"></script>
+</body>
+</html>
