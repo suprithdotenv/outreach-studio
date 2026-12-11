@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outreach Studio</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">Outreach Studio</div>
+      <nav id="nav" aria-label="Main">
+        <a href="#/dashboard" data-route="dashboard">Dashboard</a>
+        <a href="#/audience" data-route="audience">Audience (ICP)</a>
+        <a href="#/leads" data-route="leads">Leads</a>
+        <a href="#/messages" data-route="messages">Messages</a>
+        <a href="#/followups" data-route="followups">Follow-ups</a>
+      </nav>
+      <button id="logout" class="btn btn-ghost">Sign out</button>
+    </aside>
+    <main class="main">
+      <div id="banner" role="region" aria-label="Notices"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="view" tabindex="-1"></div>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <script src="/vendor/supabase-2.120.0.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/views.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
