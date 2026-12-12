@@ -65,9 +65,11 @@ const limiter = rateLimit({
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
   '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
 api.use('/email', require('./routes/gmail').authed);
+api.use('/billing', require('./routes/billing'));
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
+api.use('/events', require('./routes/deals'));
 api.use(require('./routes/documents'));
 api.use('/research', require('./routes/research'));
 api.use('/dashboard', require('./routes/dashboard'));

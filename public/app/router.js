@@ -8,6 +8,7 @@ const ROUTES = [
   { path: 'events/:id/prospects', mod: './views/prospects.js', nav: 'events', title: 'Sponsors', skel: 'table' },
   { path: 'events/:id/pitch', mod: './views/pitches.js', nav: 'events', title: 'Pitches', skel: 'table' },
   { path: 'events/:id/docs', mod: './views/docs.js', nav: 'events', title: 'Documents', skel: 'table' },
+  { path: 'events/:id/deals', mod: './views/deals.js', nav: 'events', title: 'Deal room', skel: 'cards' },
   { path: 'discover', mod: './views/discover.js', nav: 'discover', title: 'Find people', skel: 'cards' },
   { path: 'leads', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'leads/:id', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
