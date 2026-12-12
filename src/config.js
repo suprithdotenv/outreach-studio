@@ -15,6 +15,10 @@ const config = {
   // (without it unsubscribe links cannot be signed, so sending is blocked with code unsub_not_configured).
   get unsubSecret() { return process.env.UNSUB_SECRET || (this.devMode ? 'dev-only-unsub-secret' : ''); },
   get anthropicKey() { return process.env.ANTHROPIC_API_KEY || ''; },
+  get groqKey() { return process.env.GROQ_API_KEY || ''; },
+  get groqModel() { return process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'; },
+  get resendFrom() { return process.env.RESEND_FROM_EMAIL || ''; },
+  get dailyEmailLimit() { return parseInt(process.env.DAILY_EMAIL_LIMIT, 10) || 0; },
   anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
   get isProduction() { return process.env.NODE_ENV === 'production' || !!process.env.VERCEL; },
   get supabaseConfigured() { return !!(this.supabaseUrl && this.supabaseAnonKey); },

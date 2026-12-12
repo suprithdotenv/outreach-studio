@@ -93,7 +93,7 @@ if (require.main === module) {
     console.log(`Listening on http://localhost:${config.port}`);
     if (config.devMode) console.warn('DEV MODE (DEV_MODE=1): using in-memory data and NO real authentication.');
     else if (!config.supabaseConfigured) console.warn('Supabase not configured: /api returns 503. Set SUPABASE_URL and SUPABASE_ANON_KEY, or DEV_MODE=1 for local dev.');
-    if (!llm.isAvailable()) console.warn('No ANTHROPIC_API_KEY: messages use the labeled template fallback (not AI).');
+    if (!llm.isAvailable()) console.warn('No ANTHROPIC_API_KEY or GROQ_API_KEY: messages use the labeled template fallback (not AI).');
   });
 }
 

@@ -16,7 +16,11 @@ const fail = (status, code, error, extra) => ({ ok: false, status, code, error, 
 
 async function getProfile(db, userId) {
   const p = must(await db.from('profiles').select('*').eq('id', userId).maybeSingle());
-  return { daily_limit: 30, timezone: 'UTC', ...(p || {}) };
+  const cfg = require('../config');
+  const out = { daily_limit: 30, timezone: 'UTC', ...(p || {}) };
+  if (cfg.dailyEmailLimit) out.daily_limit = Math.min(out.daily_limit, cfg.dailyEmailLimit); // env cap
+  if (!out.sender_email && cfg.resendFrom) out.sender_email = cfg.resendFrom;
+  return out;
 }
 
 // Plain-text email: body with the sender name filled in, signature, and a mandatory unsubscribe footer.
