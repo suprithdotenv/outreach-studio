@@ -97,4 +97,31 @@ router.post('/:id/import', wrap(async (req, res) => {
   res.json(await absorb(req, ev, text.slice(0, 4000), 'user'));
 }));
 
+// Queue a research job (runs in the worker). Hints: "no big brands", "more like <company>".
+router.post('/:id/discover', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const b = req.body || {};
+  const org = await orgs.current(req);
+  const monthGone = Date.now() - new Date(org.credits_period_start).getTime() >= 30 * 24 * 3600 * 1000;
+  if (org.credits <= 0 && !monthGone) throw new HttpError(402, 'You are out of research credits for this month. Upgrade your plan or top up.', { code: 'no_credits' });
+  const active = must(await req.db.from('research_jobs').select('id,status').eq('event_id', ev.id)).find((j) => ['queued', 'running'].includes(j.status));
+  if (active) throw new HttpError(409, 'A search for this event is already running', { code: 'job_running', job_id: active.id });
+  const params = { count: Math.max(1, Math.min(25, parseInt(b.count, 10) || 10)), hint: typeof b.hint === 'string' ? b.hint.slice(0, 300) : '', no_big_brands: !!b.no_big_brands };
+  if (b.more_like_company_id) { requireUuid(b.more_like_company_id, 'more_like_company_id'); params.more_like_company_id = b.more_like_company_id; }
+  const job = must(await req.db.from('research_jobs').insert({ user_id: req.user.id, org_id: ev.org_id || org.id, event_id: ev.id, kind: 'discover', status: 'queued', params }).select().single());
+  if (require('../config').devMode) require('../services/research/worker').kick();
+  res.status(202).json({ id: job.id, status: job.status });
+}));
+
+router.get('/:id/prospects', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const leads = must(await req.db.from('leads').select('*').eq('event_id', ev.id));
+  const ids = [...new Set(leads.map((l) => l.company_id).filter(Boolean))];
+  const companies = ids.length ? must(await req.db.from('companies').select('*').in('id', ids)) : [];
+  const byId = Object.fromEntries(companies.map((c) => [c.id, c]));
+  const rows = leads.map((l) => ({ ...l, company_info: byId[l.company_id] || null }));
+  rows.sort((a, b) => (Number(b.expected_value) || -1) - (Number(a.expected_value) || -1) || (b.lead_score || 0) - (a.lead_score || 0));
+  res.json(rows);
+}));
+
 module.exports = router;

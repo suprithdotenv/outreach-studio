@@ -6,6 +6,7 @@ process.env.ANTHROPIC_API_KEY = '';
 process.env.RESEND_API_KEY = '';
 process.env.CRON_SECRET = 'test-cron-secret';
 process.env.RATE_LIMIT_MAX = '100000';
+process.env.WORKER_MANUAL = '1'; // tests drain the research queue themselves
 const request = require('supertest');
 const app = require('../src/server');
 
