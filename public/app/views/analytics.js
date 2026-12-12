@@ -24,9 +24,9 @@ export async function mount(root) {
     $$('[data-count]', root).forEach((n) => countUp(n, n.dataset.count, { decimals: +n.dataset.dec, suffix: n.dataset.suf }));
     if (none) return;
     const labels = a.series.map((d) => label(d.date));
-    lineChart($('#c-line', root), { labels, series: [{ label: 'Sent', color: '#5B5BF0', values: a.series.map((d) => d.sent) }, { label: 'Replies', color: '#22C55E', values: a.series.map((d) => d.replies) }] });
-    barChart($('#c-rep', root), { labels, values: a.series.map((d) => d.replies), label: 'replies', color: '#22C55E' });
-    barChart($('#c-uns', root), { labels, values: a.series.map((d) => d.unsubscribes), label: 'unsubscribes', color: '#F59E0B' });
+    lineChart($('#c-line', root), { labels, series: [{ label: 'Sent', color: '#0081FF', values: a.series.map((d) => d.sent) }, { label: 'Replies', color: '#1E9E4A', values: a.series.map((d) => d.replies) }] });
+    barChart($('#c-rep', root), { labels, values: a.series.map((d) => d.replies), label: 'replies', color: '#1E9E4A' });
+    barChart($('#c-uns', root), { labels, values: a.series.map((d) => d.unsubscribes), label: 'unsubscribes', color: '#F5B800' });
   };
   draw();
   on(root, 'click', '[data-range]', async (e, b) => {

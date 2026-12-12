@@ -37,7 +37,6 @@ function drawTopbar() {
     ${st.provider ? html`<span class="badge mode-chip ${st.provider === 'resend' ? 'b-ok' : 'b-info'}" data-tip="${st.provider === 'resend' ? 'Sending through Resend' : 'No email provider: you send manually from your mail app'}">${ic('mail', 'icon-sm')} ${st.provider === 'resend' ? 'Resend' : 'Manual send'}</span>
     <span class="badge mode-chip ${st.ai === 'anthropic' ? 'b-primary' : ''}" data-tip="${st.ai === 'anthropic' ? 'Drafts written by Claude' : 'Drafts use a fixed template, not AI'}">${ic('sparkles', 'icon-sm')} ${st.ai === 'anthropic' ? 'AI: Claude' : 'Template drafts'}</span>` : ''}
     <button type="button" class="search-btn" id="open-cmdk" aria-label="Search and commands (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K">${ic('search', 'icon-sm')}<span class="st">Search...</span><span class="kbd">Ctrl K</span></button>
-    <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode">${ic(window.rwTheme.get() === 'dark' ? 'sun' : 'moon')}</button>
     <button type="button" class="user-btn" id="user-btn" aria-haspopup="menu" aria-label="Account menu">${avatar(user.email)}</button>`);
 }
 function drawNotices() {
@@ -67,7 +66,6 @@ async function boot() {
   start($('#view'), { onRoute: (route) => { activeNav = route.nav; title = route.title; shell.classList.remove('nav-open'); redraw(); document.title = `${route.title} - Reachwise`; } });
 
   window.addEventListener('app:changed', redraw);
-  window.addEventListener('themechange', () => { const b = $('#topbar [data-theme-toggle]'); if (b) setHTML(b, ic(window.rwTheme.get() === 'dark' ? 'sun' : 'moon')); });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); }
   });
@@ -80,7 +78,6 @@ async function boot() {
   on(document, 'click', '#user-btn', (e, btn) => openMenu(btn, [
     { heading: user.email },
     { label: 'Settings', icon: 'settings', onClick: () => go('settings') },
-    { label: window.rwTheme.get() === 'dark' ? 'Light mode' : 'Dark mode', icon: window.rwTheme.get() === 'dark' ? 'sun' : 'moon', onClick: () => window.rwTheme.toggle() },
     { label: 'Command palette', icon: 'command', onClick: () => openCmdk() },
     { sep: true },
     { label: 'Sign out', icon: 'logout', danger: true, onClick: () => signOut() },
@@ -93,7 +90,6 @@ async function boot() {
       { group: 'Actions', label: 'Add a lead', icon: 'plus', keywords: 'new lead create', run: () => runAction('new-lead') },
       { group: 'Actions', label: 'Import leads from CSV', icon: 'upload', keywords: 'csv upload', run: () => runAction('import-csv') },
       { group: 'Actions', label: 'Create a campaign', icon: 'layers', keywords: 'new campaign sequence', run: () => runAction('new-campaign') },
-      { group: 'Actions', label: 'Toggle dark mode', icon: 'moon', keywords: 'theme light', run: () => window.rwTheme.toggle() },
       { group: 'Actions', label: 'Sign out', icon: 'logout', run: () => signOut() },
     ],
     search: async (q) => {

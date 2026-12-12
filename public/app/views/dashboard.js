@@ -56,8 +56,8 @@ export async function mount(view) {
           : empty({ icon: 'clock', title: 'No activity yet', text: 'Add leads, draft messages and send. Everything that happens shows up here.', actions: [{ label: 'Add leads', href: '#/leads', primary: true }] })}</section>
         <section class="card" aria-labelledby="ub1"><div class="card-head"><h2 id="ub1">Emails sent per day</h2></div><div class="card-pad" id="chart-bar"></div></section></div>`);
     $$('[data-count]', view).forEach((n) => countUp(n, n.dataset.count));
-    lineChart($('#chart-line', view), { labels: a.series.map((d) => label(d.date)), series: [{ label: 'Sent', color: '#5B5BF0', values: a.series.map((d) => d.sent) }, { label: 'Replies', color: '#22C55E', values: a.series.map((d) => d.replies) }] });
-    barChart($('#chart-bar', view), { labels: a.series.map((d) => label(d.date)), values: a.series.map((d) => d.sent), label: 'sent', color: '#8B5CF6' });
+    lineChart($('#chart-line', view), { labels: a.series.map((d) => label(d.date)), series: [{ label: 'Sent', color: '#0081FF', values: a.series.map((d) => d.sent) }, { label: 'Replies', color: '#1E9E4A', values: a.series.map((d) => d.replies) }] });
+    barChart($('#chart-bar', view), { labels: a.series.map((d) => label(d.date)), values: a.series.map((d) => d.sent), label: 'sent', color: '#0081FF' });
     const f = a.funnel;
     setHTML($('#funnel', view), f.enrolled + f.sent + f.replied ? funnel([{ label: 'Enrolled', value: f.enrolled }, { label: 'Emailed', value: f.sent }, { label: 'Replied', value: f.replied }, { label: 'Meeting', value: f.meeting }, { label: 'Won', value: f.won }])
       : empty({ icon: 'filter', title: 'No funnel yet', text: 'Enrol leads in a campaign to see how they progress.', actions: [{ label: 'Create a campaign', href: '#/campaigns' }] }));

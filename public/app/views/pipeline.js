@@ -5,7 +5,7 @@ import { html, setHTML, ic, on, $, $$, avatar, empty, errorState, toast, openMen
 import { STAGES, openLeadDrawer } from './leadDrawer.js';
 import { refresh } from '../store.js';
 
-const COLOR = { new: '#0EA5E9', contacted: '#F59E0B', replied: '#8B5CF6', meeting: '#5B5BF0', won: '#22C55E', lost: '#EF4444' };
+const COLOR = { new: '#0081FF', contacted: '#F5B800', replied: '#A98BFF', meeting: '#FF8A3D', won: '#1E9E4A', lost: '#E5342B' };
 
 export async function mount(root) {
   // Each column is loaded server-side (filtered by stage and search) in pages, so large pipelines are never silently truncated.
