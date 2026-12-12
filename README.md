@@ -1,4 +1,4 @@
-# Reachwise (formerly Outreach Studio)
+# Reachwise 
 
 Define a target audience (ICP), manage leads, generate personalized LinkedIn messages and cold emails, run safety validation, approve/edit/reject, and track follow-ups. Express API + vanilla JS frontend + Supabase (Postgres + Auth).
 
