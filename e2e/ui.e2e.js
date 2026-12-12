@@ -15,7 +15,7 @@ let step = 0; const ok = (msg) => console.log(`  ${String(++step).padStart(2)}. 
 (async () => {
   const srv = spawn(process.execPath, ['src/server.js'], { cwd: path.join(__dirname, '..'),
     env: { ...process.env, PORT: String(PORT), DEV_MODE: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '', ANTHROPIC_API_KEY: '', GROQ_API_KEY: '', RESEND_API_KEY: '',
-      LLM_PROVIDER: '', DISCOVERY_STUB: '1', RATE_LIMIT_MAX: '100000' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      LLM_PROVIDER: '', DISCOVERY_STUB: '1', RATE_LIMIT_MAX: '100000', RESEARCH_MOCK: '1', GMAIL_MOCK: '1', RAZORPAY_MOCK: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; });
   const stop = () => { try { srv.kill(); } catch { /* */ } };
   let browser;
@@ -26,61 +26,56 @@ let step = 0; const ok = (msg) => console.log(`  ${String(++step).padStart(2)}. 
     const page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-    page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/favicon|status of 402/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
     const view = async () => (await page.locator('#view').innerText()).replace(/\s+/g, ' ');
 
-    // 1. Every page renders without an error state.
-    for (const r of ['dashboard', 'discover', 'leads', 'pipeline', 'campaigns', 'queue', 'inbox', 'analytics', 'settings']) {
-      await page.goto(`${BASE}/app/#/${r}`); await page.waitForTimeout(700);
-      await page.waitForFunction(() => !document.querySelector('#view .skel'), null, { timeout: 8000 }).catch(() => {});
-      const t = await view(); assert.ok(!/Something went wrong/i.test(t), `page ${r} shows an error: ${t.slice(0, 160)}`);
-      assert.ok(t.length > 30, `page ${r} is empty`);
-    }
-    ok('all 9 pages render without an error state');
+    const settle = async () => { await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('#view .skel'), null, { timeout: 10000 }).catch(() => {}); };
+    const visit = async (hash) => { await page.goto(BASE + '/app/#/' + hash); await settle(); const t = await view(); assert.ok(!/Something went wrong/i.test(t), 'page ' + hash + ' shows an error: ' + t.slice(0, 200)); assert.ok(t.length > 30, 'page ' + hash + ' is empty'); return t; };
 
-    // 2. Find people -> results with evidence.
-    await page.goto(`${BASE}/app/#/discover`); await page.waitForSelector('#df-desc');
-    await page.fill('#df-desc', 'Founders of early-stage AI startups in India building developer tools');
-    await page.fill('#df-offer', 'I am a developer who wants to learn from founders');
-    await page.fill('#df-name', 'E2E AI founders');
-    await page.click('#df-go');
-    await page.waitForSelector('input[data-pick]', { timeout: 20000 });
-    assert.equal(await page.locator('input[data-pick]').count(), 3);
-    assert.ok((await view()).includes('Source page')); ok('Find people returns candidates with source pages');
-    assert.ok((await view()).includes('No LinkedIn URL found')); ok('candidate without a LinkedIn URL is labeled, not guessed');
+    // 0. Landing page: new positioning, no stale outreach copy.
+    await page.goto(BASE + '/'); const land = await page.innerText('body');
+    assert.ok(/who will back it|back it/i.test(land) && /sponsor/i.test(land)); assert.ok(!/Import a CSV|Northwind/i.test(land)); ok('landing page shows the sponsorship positioning');
 
-    // 3. Add all with drafts.
-    await page.fill('#dr-ctx', 'I admire their work and would like to connect');
-    await page.click('#add-go');
-    await page.waitForURL(/#\/queue/, { timeout: 15000 }); await page.waitForTimeout(1200);
-    const leads = (await api('GET', '/leads')).body; assert.equal(leads.length, 3);
-    assert.ok(leads.every((l) => l.source === 'web_search' && /^https:\/\/example\.com\/stub\//.test(l.evidence_url)));
-    const camps = (await api('GET', '/campaigns')).body; assert.equal(camps.length, 1); assert.equal(camps[0].name, 'E2E AI founders');
-    const pending = (await api('GET', '/messages?status=pending')).body; assert.equal(pending.length, 3);
-    assert.ok(pending.every((m) => m.channel === 'linkedin' && m.body.length <= 200 && m.validation_result === 'PASS'));
-    assert.ok(pending.every((m) => m.provider === 'template')); ok('3 leads added with provenance; 3 safe LinkedIn drafts (labeled template) in the review queue');
+    // 1. Demo data is there (seeded at startup, fictional, labelled).
+    for (let i = 0; i < 60; i++) { const ev = (await api('GET', '/events')).body; if (Array.isArray(ev) && ev.length >= 4 && ev.every((e) => e.prospects > 0)) break; await new Promise((r) => setTimeout(r, 300)); }
+    const events = (await api('GET', '/events')).body; assert.equal(events.length, 4); assert.ok(events.every((e) => /\(Demo\)/.test(e.name))); ok('4 demo events (club, fest, NGO, agency) are seeded and labelled Demo');
+    const club = events.find((e) => /CodeSprint/.test(e.name));
 
-    // 4. Review queue: approve one in the UI.
-    assert.ok((await view()).includes('Test Founder'));
-    await page.click('[data-act="approve"]'); await page.waitForTimeout(1200);
-    assert.equal((await api('GET', '/messages?status=approved')).body.length, 1); ok('approving in the UI moves the message to approved (nothing sent)');
+    // 2. Every page renders.
+    for (const r of ['dashboard', 'events', 'marketplace', 'discover', 'leads', 'pipeline', 'campaigns', 'queue', 'inbox', 'analytics', 'team', 'pricing', 'settings', 'admin',
+      'events/' + club.id, 'events/' + club.id + '/prospects', 'events/' + club.id + '/pitch', 'events/' + club.id + '/docs', 'events/' + club.id + '/deals', 'events/' + club.id + '/deliver', 'events/' + club.id + '/report', 'events/' + club.id + '/memory']) await visit(r);
+    ok('all pages render without an error state');
 
-    // 5. LinkedIn messages are copy-only: the removed send endpoint must not exist.
+    // 3. Sponsors list: ranked, with reasons, demo badge.
+    let t = await visit('events/' + club.id + '/prospects'); assert.ok(/Demo/.test(t) && /Koramangala|IronNest|Pixelhive|FitFuel/.test(t)); ok('sponsor list shows demo prospects with ranking');
+
+    // 4. Pitch -> approve in the review queue (nothing is sent).
+    const pitches = (await api('GET', '/events/' + club.id + '/pitches')).body; assert.ok(pitches.length >= 3);
+    await visit('queue'); await page.waitForSelector('[data-act="approve"]', { timeout: 8000 }); await page.click('[data-act="approve"]'); await page.waitForTimeout(1200);
+    assert.ok((await api('GET', '/messages?status=approved')).body.length >= 1); ok('approving a pitch in the UI moves it to approved without sending');
+
+    // 5. Documents: generate a sponsorship deck in the UI and it appears.
+    await visit('events/' + club.id + '/docs'); await page.click('[data-gen="csr_pack"], [data-gen="deck"]'); await page.waitForTimeout(1500);
+    assert.ok((await api('GET', '/events/' + club.id + '/documents')).body.documents.length >= 3); ok('document kit generates PDFs from the UI');
+
+    // 6. Deal room board shows the confirmed demo deal; deliverables and report are plan-gated on the club plan.
+    t = await visit('events/' + club.id + '/deals'); assert.ok(/Confirmed/.test(t) && /Rs 12,000/.test(t)); ok('deal room shows the pipeline and the confirmed amount');
+    t = await visit('events/' + club.id + '/deliver'); assert.ok(/Fest \/ Organiser plan/.test(t)); ok('deliverables are plan-gated with an upgrade message');
+
+    // 7. Marketplace: demo businesses are listed; the organiser can find them.
+    t = await visit('marketplace'); assert.ok(/Koramangala Cup Cafe \(Demo\)/.test(t) && /FitFuel/.test(t)); ok('marketplace lists open-to-sponsor businesses');
+
+    // 8. Pricing page and Gmail (mock) connection.
+    t = await visit('pricing'); assert.ok(/Fest \/ Organiser/.test(t) && /Agency/.test(t)); ok('pricing page lists all four plans');
+    await visit('settings'); await page.click('#gm-on'); await page.waitForURL(/#\/settings/, { timeout: 8000 }); await settle();
+    assert.ok(/Gmail connected|Connected as/.test(await view())); ok('Gmail connect completes against the mock OAuth');
+
+    // 9. Admin metrics.
+    t = await visit('admin'); assert.ok(/Reply rate/.test(t)); ok('admin metrics page renders');
+
+    // 10. Removed LinkedIn sender stays removed.
     const approved = (await api('GET', '/messages?status=approved')).body[0];
-    assert.equal((await api('POST', `/messages/${approved.id}/send-linkedin`)).status, 404); ok('no LinkedIn auto-send endpoint exists');
-
-    // 6. Manual add lead with a draft, through the form.
-    await page.goto(`${BASE}/app/#/leads`); await page.waitForSelector('[data-act="new"]');
-    await page.click('[data-act="new"]'); await page.waitForSelector('#lf-name');
-    await page.fill('#lf-name', 'Manual Person'); await page.fill('#lf-linkedin_url', 'https://www.linkedin.com/in/manual-person/');
-    await page.fill('#lf-ctx', 'Thank them for a great session'); await page.click('#lf-save'); await page.waitForTimeout(1500);
-    const lm = (await api('GET', '/leads')).body.find((l) => l.name === 'Manual Person'); assert.ok(lm);
-    const md = (await api('GET', '/messages?status=pending')).body.find((m) => m.lead_id === lm.id); assert.ok(md && md.body.length <= 200);
-    ok('manual lead form creates the lead and its draft');
-
-    // 7. Dashboard counts reflect reality.
-    await page.goto(`${BASE}/app/#/dashboard`); await page.waitForTimeout(1200);
-    const d = (await api('GET', '/dashboard')).body; assert.equal(d.leads, 4); assert.ok(!/Something went wrong/.test(await view())); ok(`dashboard stats come from data (${d.leads} leads, ${d.messages_generated} messages)`);
+    assert.equal((await api('POST', '/messages/' + approved.id + '/send-linkedin')).status, 404); ok('no LinkedIn auto-send endpoint exists');
 
     assert.deepEqual(errors, [], 'browser console/page errors:\n' + errors.join('\n')); ok('no browser console or page errors during the whole run');
     console.log(`\nE2E PASSED (${step} checks)`);

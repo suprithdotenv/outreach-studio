@@ -228,3 +228,4 @@
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } .shape, .float, .pulse { animation: none; } }
 .f1 { left: -150px; top: 150px; bottom: auto; } .f2 { right: -150px; top: 330px; bottom: auto; }
 @media (max-width: 1240px) { .float { display: none; } }
+.cta-row { margin-top: 20px; }

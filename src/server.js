@@ -109,6 +109,7 @@ if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Listening on http://localhost:${config.port}`);
     if (config.devMode) require('./services/research/worker').startInProcess(); // in-memory data cannot be shared with a separate worker
+    if (config.devMode && process.env.SEED_DEMO !== '0') require('./devSeed').seed(`http://127.0.0.1:${config.port}`).then((r) => console.log(`Demo data ready: ${r.events} Bangalore events (club, fest, NGO, agency) plus open-to-sponsor businesses. All fictional.`), (e) => console.warn('Demo seed failed:', e.message));
     if (config.devMode) console.warn('DEV MODE (DEV_MODE=1): using in-memory data and NO real authentication.');
     else if (!config.supabaseConfigured) console.warn('Supabase not configured: /api returns 503. Set SUPABASE_URL and SUPABASE_ANON_KEY, or DEV_MODE=1 for local dev.');
     if (!llm.isAvailable()) console.warn('No ANTHROPIC_API_KEY or GROQ_API_KEY: messages use the labeled template fallback (not AI).');

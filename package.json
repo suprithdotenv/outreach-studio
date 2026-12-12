@@ -6,7 +6,7 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "DEV_MODE=1 node src/server.js",
+    "dev": "SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 RESEARCH_MOCK=1 GMAIL_MOCK=1 RAZORPAY_MOCK=1 node src/server.js",
     "dev:local": "LLM_PROVIDER=claude-cli SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
     "worker": "node scripts/worker.js",
     "seed:local": "node scripts/seed-local.js",
