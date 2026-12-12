@@ -14,7 +14,12 @@ const auth = wrap(async (req, res, next) => {
 
   if (config.devMode) {
     // DEV MODE: any non-empty bearer token maps to one local user. Not for production.
-    req.user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@localhost' };
+    // Tests and demos can act as other users with X-Dev-User: <name> (dev mode only).
+    const who = String(req.headers['x-dev-user'] || '').slice(0, 60);
+    if (who) {
+      const h = require('crypto').createHash('sha1').update(who).digest('hex');
+      req.user = { id: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`, email: String(req.headers['x-dev-email'] || `${who}@localhost`).toLowerCase() };
+    } else req.user = { id: '00000000-0000-4000-8000-000000000001', email: 'dev@localhost' };
     req.db = getMemDb().forUser(req.user.id);
     return next();
   }

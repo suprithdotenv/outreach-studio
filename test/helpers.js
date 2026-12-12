@@ -36,4 +36,9 @@ async function sendMsg(lead, channel = 'linkedin') {
   if (r.status !== 200) throw new Error('send failed: ' + JSON.stringify(r.body));
   return r.body;
 }
-module.exports = { app, request, api, AUTH, mkLead, mkMsg, sendMsg, uniq };
+// Acts as another dev-mode user (X-Dev-User) to test team access and isolation.
+const as = (who, email) => { const H = { ...AUTH, 'X-Dev-User': who, ...(email ? { 'X-Dev-Email': email } : {}) }; return {
+  get: (p) => request(app).get(`/api${p}`).set(H), post: (p, b) => request(app).post(`/api${p}`).set(H).send(b || {}),
+  put: (p, b) => request(app).put(`/api${p}`).set(H).send(b || {}), patch: (p, b) => request(app).patch(`/api${p}`).set(H).send(b || {}),
+  del: (p) => request(app).delete(`/api${p}`).set(H) }; };
+module.exports = { as, app, request, api, AUTH, mkLead, mkMsg, sendMsg, uniq };
