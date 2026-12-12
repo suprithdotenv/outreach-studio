@@ -40,6 +40,7 @@ function validateLead(input, { partial = false } = {}) {
   if (out.email && !EMAIL_RE.test(out.email)) errors.push('email is not valid');
   if (out.email) out.email = out.email.toLowerCase();
   set('company', str(b.company, 'company', 200, errors));
+  set('city', str(b.city, 'city', 100, errors));
   set('job_title', str(b.job_title, 'job_title', 200, errors));
   set('industry', str(b.industry, 'industry', 200, errors));
   set('location', str(b.location, 'location', 200, errors));
