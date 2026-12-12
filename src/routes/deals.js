@@ -44,8 +44,9 @@ router.patch('/:id/deals/:leadId', wrap(async (req, res) => {
   if (amount !== undefined) patch.deal_amount = amount; if (inKind !== undefined) patch.deal_in_kind = inKind || null;
   if (WON.includes(b.stage) && !(amount || lead.deal_amount || inKind || lead.deal_in_kind)) throw new HttpError(400, 'Add the agreed amount or the in-kind support before confirming', { code: 'amount_required' });
   if (b.stage === 'lost') patch.user_feedback = lead.user_feedback || 'closed';
+  // a reply (any stage past contacted) stops follow-ups; done first so the explicit stage below wins
+  if (['replied', 'negotiating', 'confirmed', 'paid', 'delivered'].includes(b.stage) && lead.status !== 'replied') await msg.recordReply(req.db, req.user.id, lead, { source: 'deal_room' }).catch(() => {});
   const row = must(await req.db.from('leads').update(patch).eq('id', lead.id).select().single());
-  if (['replied', 'negotiating', 'confirmed', 'paid', 'delivered'].includes(b.stage) && lead.status !== 'replied') await msg.recordReply(req.db, req.user.id, { ...lead, deal_stage: 'contacted' }, { source: 'deal_room' }).catch(() => {}); // a reply stops follow-ups
   if (b.stage !== lead.deal_stage) must(await req.db.from('deal_notes').insert({ user_id: req.user.id, org_id: ev.org_id, event_id: ev.id, lead_id: lead.id, kind: 'stage', body: `Moved from ${lead.deal_stage} to ${b.stage}${patch.deal_amount ? ` (Rs ${Number(patch.deal_amount).toLocaleString('en-IN')})` : ''}` }));
   const type = b.stage === 'confirmed' ? 'confirmed' : b.stage === 'replied' ? 'positive' : b.stage;
   await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, leadId: lead.id, companyId: lead.company_id, type, payload: { from: lead.deal_stage, to: b.stage, amount: patch.deal_amount ?? lead.deal_amount ?? null, tier: lead.tier, features: lead.feature_snapshot } });

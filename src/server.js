@@ -32,6 +32,7 @@ app.use((req, res, next) => {
 });
 
 // Public unsubscribe page (service-role scoped by signed token; see src/routes/public.js).
+app.use('/r', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/reports').pub);
 app.use('/u', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/public'));
 
 const api = express.Router();
@@ -70,6 +71,7 @@ api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
 api.use('/events', require('./routes/deals'));
+api.use('/events', require('./routes/reports').router);
 api.use(require('./routes/documents'));
 api.use('/research', require('./routes/research'));
 api.use('/dashboard', require('./routes/dashboard'));
