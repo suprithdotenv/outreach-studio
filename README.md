@@ -7,7 +7,7 @@ Reachwise: personalized, compliant cold outreach with a human in the loop. Multi
 ## Setup
 1. `npm install`
 2. Create a Supabase project. **Fresh database:** run `supabase/schema.sql` (v1 + v2: tables, indexes, RLS, compliance triggers, grants). **Existing v1 database:** run only `supabase/migrations/002_v2.sql`. Both files are idempotent and safe to re-run, including after v2 data exists.
-3. `cp .env.example .env` and fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` (browser-safe values). Server-only extras are listed in `.env.example`. Optionally set `ANTHROPIC_API_KEY` (default model `claude-sonnet-5-5`, override with `ANTHROPIC_MODEL`).
+3. `cp .env.example .env` and fill `SUPABASE_URL` and `SUPABASE_ANON_KEY` (browser-safe values). Server-only extras are listed in `.env.example`. Optionally set `ANTHROPIC_API_KEY` (default model `claude-sonnet-5-5`, override with `ANTHROPIC_MODEL`) or, if that is unset, `GROQ_API_KEY` (`GROQ_MODEL`, default `llama-3.3-70b-versatile`); with neither, messages use a clearly labeled template fallback. `RESEND_FROM_EMAIL` is the default sender and `DAILY_EMAIL_LIMIT` an optional global daily cap.
 4. `npm start`, open http://localhost:3000, create an account on the sign-in page.
 5. `npm test`
 

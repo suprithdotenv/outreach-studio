@@ -13,10 +13,24 @@ function getClient() {
   return client;
 }
 
-const isAvailable = () => !!config.anthropicKey;
-const providerName = () => (isAvailable() ? 'anthropic' : 'template');
+// Provider order: Anthropic, then Groq, then labeled template fallback.
+const providerName = () => (config.anthropicKey ? 'anthropic' : config.groqKey ? 'groq' : 'template');
+const isAvailable = () => providerName() !== 'template';
+
+async function askGroq(system, user, maxTokens) {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
+    body: JSON.stringify({ model: config.groqModel, max_tokens: maxTokens, temperature: 0.4, response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+  });
+  if (!r.ok) throw new Error(`Groq HTTP ${r.status}`);
+  const j = await r.json();
+  return JSON.parse(j.choices?.[0]?.message?.content || '{}');
+}
 
 async function ask(system, user, maxTokens = 1000) {
+  if (providerName() === 'groq') return askGroq(system, user, maxTokens);
   const res = await getClient().messages.create({
     model: config.anthropicModel,
     max_tokens: maxTokens,
@@ -49,10 +63,10 @@ async function generateRaw({ lead, campaign, channel, followUp = null, hint = nu
     try {
       const out = await ask(WRITE_SYSTEM, `Write the ${followUp ? 'follow-up ' : ''}message.\n${JSON.stringify(input)}`);
       if (typeof out.body === 'string' && out.body.trim()) {
-        return { subject: channel === 'email' ? String(out.subject || '').trim() || templates.defaultSubject(lead) : null, body: out.body.trim(), provider: 'anthropic' };
+        return { subject: channel === 'email' ? String(out.subject || '').trim() || templates.defaultSubject(lead) : null, body: out.body.trim(), provider: providerName() };
       }
     } catch (e) {
-      console.warn('Anthropic generation failed, using labeled template fallback:', e.message);
+      console.warn('LLM generation failed, using labeled template fallback:', e.message);
     }
   }
   const t = followUp ? templates.followUp({ lead, channel, previous: followUp }) : templates.initial({ lead, campaign, channel });

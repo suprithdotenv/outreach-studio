@@ -34,7 +34,7 @@ router.get('/email/status', wrap(async (req, res) => {
   const p = await sequencer.getProfile(req.db, req.user.id);
   const missing = ['sender_name', 'sender_email', 'physical_address'].filter((k) => !p[k]);
   res.json({
-    provider: email.providerName(), ai: llm.providerName() === 'anthropic' ? 'anthropic' : 'template',
+    provider: email.providerName(), ai: llm.providerName(),
     unsubscribe_configured: unsub.configured(), profile_ready: !missing.length, missing,
   });
 }));
