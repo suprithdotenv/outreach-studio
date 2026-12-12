@@ -44,7 +44,7 @@ export function lineChart(host, { labels, series, height = 240 }) {
   hit.addEventListener('pointerleave', () => chart.classList.remove('hover'));
 }
 
-export function barChart(host, { labels, values, color = '#5B5BF0', label = 'Count', height = 200 }) {
+export function barChart(host, { labels, values, color = '#0081FF', label = 'Count', height = 200 }) {
   const W = 720, H = height, L = 36, R = 8, T = 10, B = 26;
   const n = labels.length;
   const max = nice(Math.max(1, ...values));
@@ -75,6 +75,6 @@ export function funnel(stages) {
 
 export function ring(pct, size = 56) {
   const r = 24, c = 2 * Math.PI * r;
-  return html`<svg class="ring" width="${size}" height="${size}" viewBox="0 0 56 56" role="img" aria-label="${pct}% complete"><defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B5BF0"/><stop offset="1" stop-color="#C026D3"/></linearGradient></defs>
+  return html`<svg class="ring" width="${size}" height="${size}" viewBox="0 0 56 56" role="img" aria-label="${pct}% complete"><defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0081FF"/><stop offset="1" stop-color="#0081FF"/></linearGradient></defs>
     <circle class="bg" cx="28" cy="28" r="${r}"/><circle class="fg" cx="28" cy="28" r="${r}" transform="rotate(-90 28 28)" stroke-dasharray="${f1(c)}" stroke-dashoffset="${f1(c * (1 - pct / 100))}"/><text x="28" y="33" text-anchor="middle">${pct}%</text></svg>`;
 }

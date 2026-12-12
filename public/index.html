@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F6F7FB">
+  <meta name="theme-color" content="#F8FAFC">
   <title>Reachwise - Personalized, compliant cold outreach with a human in the loop</title>
   <meta name="description" content="Reachwise writes personalized outreach from your real lead data, safety-checks every message, and sends only what you approve. Unsubscribe and suppression handling built in.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -20,29 +20,30 @@
       <a class="brand" href="/" aria-label="Reachwise home"><span class="brand-mark"><i data-icon="arrow-up"></i></span><span>Reachwise</span></a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <a href="#features">Features</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+        <a class="nav-m-only" href="/auth.html">Sign in</a>
       </nav>
       <div class="nav-cta">
-        <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Toggle dark mode"><i data-icon="moon" data-cls="ico-moon"></i><i data-icon="sun" data-cls="ico-sun"></i></button>
-        <a class="btn btn-ghost nav-signin" href="/auth.html">Sign in</a>
-        <a class="btn btn-primary" href="/auth.html#signup">Get started</a>
-        <button type="button" class="btn btn-ghost btn-icon nav-burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><i data-icon="menu"></i></button>
+        <a class="pill-btn pb-yellow nav-signin" href="/auth.html"><span class="pd"></span>Sign in</a>
+        <a class="pill-btn pb-blue" href="/auth.html#signup"><span class="pd"></span>Get started</a>
+        <button type="button" class="btn btn-icon nav-burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><i data-icon="menu"></i></button>
       </div>
     </div>
   </header>
 
   <main id="main">
     <section class="hero">
-      <div class="hero-bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="grid-bg"></span></div>
+      <div class="hero-bg" aria-hidden="true"><span class="shape s1"></span><span class="shape s2"></span><span class="shape s3"></span><span class="shape s4"></span></div>
       <div class="wrap hero-in">
-        <div class="hero-copy">
-          <a class="pill" href="#safety"><span class="pulse"></span> Human-in-the-loop outreach <i data-icon="arrow-right" data-cls="icon-sm"></i></a>
-          <h1 class="hero-h">Cold outreach that is <span class="rot" id="rot" aria-live="off"><span class="rot-word grad-text">personal</span></span><br>and always <span class="grad-text">approved by you</span>.</h1>
-          <p class="lead">Reachwise drafts every email from your real lead data, runs a safety check on every message, and sends only what you approve. Unsubscribes and daily limits are enforced for you.</p>
-          <div class="hero-cta"><a class="btn btn-primary btn-lg" href="/auth.html#signup">Start free <i data-icon="arrow-right"></i></a><a class="btn btn-lg" href="#how"><i data-icon="play"></i> See how it works</a></div>
-          <p class="hero-note">Free to start. Import a CSV and review your first drafts in minutes.</p>
-          <ul class="hero-points"><li><i data-icon="check"></i> Safety-checked</li><li><i data-icon="check"></i> Approval required</li><li><i data-icon="check"></i> One-click unsubscribe</li></ul>
+        <a class="tag-pill" href="#safety"><span class="pulse"></span> Human-in-the-loop outreach</a>
+        <h1 class="hero-h">Cold outreach that is <span class="rot" id="rot" aria-live="off"><span class="rot-word grad-text">personal</span></span> and always approved by&nbsp;you.</h1>
+        <p class="lead">Reachwise drafts every email from your real lead data, runs a safety check on every message, and sends only what you approve. Unsubscribes and daily limits are enforced for you.</p>
+        <div class="dual">
+          <a class="dual-card dc-blue" href="/auth.html#signup"><span class="dc-k">I'm a founder or seller</span><span class="dc-t">Start free</span><span class="dc-p">Import a CSV and review your first safety-checked drafts in minutes.</span><span class="dc-arrow"><i data-icon="arrow-right"></i></span></a>
+          <a class="dual-card dc-yellow" href="#how"><span class="dc-k">I'm an agency or recruiter</span><span class="dc-t">See how it works</span><span class="dc-p">Separate campaigns, approval on every sequence, unsubscribes enforced.</span><span class="dc-arrow"><i data-icon="arrow-right"></i></span></a>
         </div>
-
+        <ul class="hero-points"><li><i data-icon="check"></i> Safety-checked</li><li><i data-icon="check"></i> Approval required</li><li><i data-icon="check"></i> One-click unsubscribe</li></ul>
+      </div>
+      <div class="wrap hero-demo">
         <div class="demo" id="demo" data-stage="0" role="img" aria-label="Illustrative product demo: a lead is selected, an email is drafted, passes the safety check, is approved and sent.">
           <div class="demo-label">Illustrative demo</div>
           <div class="demo-window" aria-hidden="true">
@@ -74,6 +75,7 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
           <div class="float f1" aria-hidden="true"><i data-icon="shield"></i><div><b>Blocked</b><small>"guaranteed results" removed</small></div></div>
           <div class="float f2" aria-hidden="true"><i data-icon="ban"></i><div><b>Suppressed</b><small>Unsubscribed leads skipped</small></div></div>
         </div>
+      
       </div>
     </section>
 
@@ -86,25 +88,30 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
       <div class="wrap">
         <div class="sec-head reveal"><span class="eyebrow">Features</span><h2>Everything between a CSV and a reply</h2><p>One workflow: bring leads, write a sequence, approve, send, track. No add-ons to stitch together.</p></div>
         <div class="feat-grid">
-          <article class="feat reveal"><span class="fi"><i data-icon="sparkles"></i></span><h3>Personalized from real data</h3><p>Drafts use only the facts in your lead record and campaign. No invented compliments, no fake familiarity.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="shield"></i></span><h3>Safety check on every message</h3><p>Abusive, threatening, manipulative or misleading wording fails the check, and failed messages cannot be approved or sent.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="check"></i></span><h3>Approve once, send on schedule</h3><p>Approve a lead's sequence one time. Later steps send only if they still pass and the lead has not replied or opted out.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="layers"></i></span><h3>Multi-step sequences</h3><p>Up to five steps with your own delays and per-step direction. A reply stops the sequence automatically.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="ban"></i></span><h3>Unsubscribe and suppression</h3><p>Every email carries a one-click unsubscribe and your postal address. Opt-outs and bounces are never emailed again.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="clock"></i></span><h3>Daily limits and send windows</h3><p>Cap sends per day and choose the hours you send in your time zone, to protect your sender reputation.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="kanban"></i></span><h3>Pipeline you can drag</h3><p>Move leads from New to Won on a kanban board, with a keyboard-friendly alternative to dragging.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="mail"></i></span><h3>Your sending setup</h3><p>Connect Resend to send, or use manual mode: open each approved email in your own mail app and confirm.</p></article>
-          <article class="feat reveal"><span class="fi"><i data-icon="link"></i></span><h3>LinkedIn, copy-only</h3><p>You get ready-to-paste drafts. Reachwise never automates, scrapes or logs into LinkedIn on your behalf.</p></article>
+          <article class="feat f-peach reveal"><div class="illo-wrap"><svg class="illo" viewBox="0 0 240 140" role="presentation" aria-hidden="true" focusable="false"><rect x="40" y="26" width="160" height="96" rx="14" fill="#fff" stroke="#000" stroke-width="2.5"/><circle cx="74" cy="56" r="14" fill="#FFD84D" stroke="#000" stroke-width="2.5"/><rect x="98" y="46" width="82" height="8" rx="4" fill="#000"/><rect x="98" y="62" width="56" height="8" rx="4" fill="#000" opacity=".25"/><rect x="58" y="88" width="124" height="8" rx="4" fill="#000" opacity=".25"/><rect x="58" y="104" width="80" height="8" rx="4" fill="#0081FF" stroke="#000" stroke-width="1.5"/><circle cx="208" cy="30" r="12" fill="#E6FF00" stroke="#000" stroke-width="2.5"/></svg></div><h3>Personalized from real data</h3><p>Drafts use only the facts in your lead record and campaign. No invented compliments, no fake familiarity.</p></article>
+          <article class="feat f-mint reveal"><div class="illo-wrap"><svg class="illo" viewBox="0 0 240 140" role="presentation" aria-hidden="true" focusable="false"><path d="M120 14 L186 36 V74 C186 104 156 124 120 134 C84 124 54 104 54 74 V36 Z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><path d="M120 30 L170 46 V74 C170 96 148 112 120 120 Z" fill="#E3F7EA"/><path d="M96 74 L114 92 L146 56" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><rect x="28" y="22" width="22" height="22" rx="5" fill="#FFD84D" stroke="#000" stroke-width="2.5" transform="rotate(-12 39 33)"/><circle cx="208" cy="110" r="10" fill="#0081FF" stroke="#000" stroke-width="2.5"/></svg></div><h3>Safety check on every message</h3><p>Abusive, threatening, manipulative or misleading wording fails the check, and failed messages cannot be approved or sent.</p></article>
+          <article class="feat f-sky reveal"><div class="illo-wrap"><svg class="illo" viewBox="0 0 240 140" role="presentation" aria-hidden="true" focusable="false"><rect x="52" y="30" width="136" height="92" rx="14" fill="#fff" stroke="#000" stroke-width="2.5" transform="rotate(-6 120 76)"/><rect x="52" y="24" width="136" height="92" rx="14" fill="#fff" stroke="#000" stroke-width="2.5"/><circle cx="120" cy="70" r="26" fill="#E6FF00" stroke="#000" stroke-width="2.5"/><path d="M108 70 L117 79 L134 60" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="72" y="100" width="96" height="7" rx="3.5" fill="#000" opacity=".25"/><rect x="190" y="104" width="30" height="16" rx="8" fill="#0081FF" stroke="#000" stroke-width="2.5"/><circle cx="32" cy="108" r="9" fill="#FFD84D" stroke="#000" stroke-width="2.5"/></svg></div><h3>Approve once, send on schedule</h3><p>Approve a lead's sequence one time. Later steps send only if they still pass and the lead has not replied or opted out.</p></article>
+        </div>
+        <div class="feat-grid sm">
+          <article class="feat-s f-cream reveal"><span class="fi"><i data-icon="layers"></i></span><h3>Multi-step sequences</h3><p>Up to five steps with your own delays and per-step direction. A reply stops the sequence automatically.</p></article>
+          <article class="feat-s f-pink reveal"><span class="fi"><i data-icon="ban"></i></span><h3>Unsubscribe and suppression</h3><p>Every email carries a one-click unsubscribe and your postal address. Opt-outs and bounces are never emailed again.</p></article>
+          <article class="feat-s f-lilac reveal"><span class="fi"><i data-icon="clock"></i></span><h3>Daily limits and send windows</h3><p>Cap sends per day and choose the hours you send in your time zone, to protect your sender reputation.</p></article>
+          <article class="feat-s f-sky reveal"><span class="fi"><i data-icon="kanban"></i></span><h3>Pipeline you can drag</h3><p>Move leads from New to Won on a kanban board, with a keyboard-friendly alternative to dragging.</p></article>
+          <article class="feat-s f-peach reveal"><span class="fi"><i data-icon="mail"></i></span><h3>Your sending setup</h3><p>Connect Resend to send, or use manual mode: open each approved email in your own mail app and confirm.</p></article>
+          <article class="feat-s f-mint reveal"><span class="fi"><i data-icon="link"></i></span><h3>LinkedIn, copy-only</h3><p>You get ready-to-paste drafts. Reachwise never automates, scrapes or logs into LinkedIn on your behalf.</p></article>
         </div>
       </div>
     </section>
 
     <section class="facts" aria-label="Product limits">
-      <div class="wrap facts-in">
-        <div><b class="fact" data-to="2000">0</b><span>rows per CSV import, deduped by email</span></div>
-        <div><b class="fact" data-to="5">0</b><span>steps per sequence, your delays</span></div>
-        <div><b class="fact" data-to="200">0</b><span>max emails per day, you set it</span></div>
-        <div><b class="fact" data-to="0">0</b><span>messages sent without your approval</span></div>
+      <div class="wrap">
+        <div class="sec-head reveal"><span class="eyebrow">Our numbers</span><h2>Real limits, not vanity stats</h2></div>
+        <div class="facts-in">
+          <div class="fact-card reveal"><b class="fact" data-to="2000">0</b><span>rows per CSV import, deduped by email</span></div>
+          <div class="fact-card reveal"><b class="fact" data-to="5">0</b><span>steps per sequence, your delays</span></div>
+          <div class="fact-card reveal"><b class="fact" data-to="200">0</b><span>max emails per day, you set it</span></div>
+          <div class="fact-card reveal"><b class="fact" data-to="0">0</b><span>messages sent without your approval</span></div>
+        </div>
       </div>
     </section>
 
@@ -128,7 +135,7 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
       </div>
     </section>
 
-    <section class="section alt" id="safety">
+    <section class="section tint-sky" id="safety">
       <div class="wrap safety-in">
         <div class="reveal"><span class="eyebrow">Safety</span><h2>A second pair of eyes on every message</h2><p class="lead sm">Outreach goes wrong when someone is in a hurry. Reachwise checks wording for abuse, threats, pressure tactics, misleading claims and invented personal details, and blocks what fails.</p>
           <ul class="ticks"><li><i data-icon="check"></i> Re-checked at approval and again at send time</li><li><i data-icon="check"></i> Suggestions on how to fix a failing message</li><li><i data-icon="check"></i> Heuristic by nature, so a human always reviews</li></ul></div>
@@ -140,12 +147,13 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
       </div>
     </section>
 
+    
     <section class="section" id="pricing">
       <div class="wrap">
         <div class="sec-head reveal"><span class="eyebrow">Pricing</span><h2>Free while we are in early access</h2>
           <p>There are no paid plans yet and billing is not enabled, so nothing here costs money today. If paid plans are introduced later, you will be told before anything changes.</p></div>
         <article class="price-one reveal">
-          <div class="po-head"><h3>Everything, free</h3><span class="badge b-ok">Early access</span></div>
+          <div class="po-head"><h3>Everything, free</h3><span class="badge b-warn">Early access</span></div>
           <ul>
             <li><i data-icon="check" data-cls="icon-sm"></i>CSV import of up to 2,000 rows at a time, deduped by email</li>
             <li><i data-icon="check" data-cls="icon-sm"></i>Multi-step sequences of up to five emails</li>
@@ -153,12 +161,12 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
             <li><i data-icon="check" data-cls="icon-sm"></i>Unsubscribe handling, daily limits and send windows</li>
             <li><i data-icon="check" data-cls="icon-sm"></i>Manual send mode, or sending through Resend when configured</li>
           </ul>
-          <a class="btn btn-primary btn-lg btn-block" href="/auth.html#signup">Create your free account <i data-icon="arrow-right"></i></a>
+          <a class="btn btn-lime btn-lg btn-block" href="/auth.html#signup">Create your free account <i data-icon="arrow-right"></i></a>
         </article>
       </div>
     </section>
 
-    <section class="section alt" id="faq">
+    <section class="section" id="faq">
       <div class="wrap narrow">
         <div class="sec-head reveal"><span class="eyebrow">FAQ</span><h2>Straight answers</h2></div>
         <div class="faq reveal" id="faq-list">
@@ -173,20 +181,24 @@ Sam</span><span class="dm-live"><span id="typed"></span><span class="caret"></sp
       </div>
     </section>
 
+    
     <section class="cta">
-      <div class="wrap cta-in reveal"><h2>Send fewer, better emails you are proud of.</h2><p>Create an account, import a CSV and review your first safety-checked drafts today.</p>
-        <div class="hero-cta center"><a class="btn btn-lg btn-light" href="/auth.html#signup">Get started free <i data-icon="arrow-right"></i></a><a class="btn btn-lg btn-outline-light" href="/auth.html">Sign in</a></div></div>
+      <div class="cta-strip reveal"><div class="wrap cta-in"><div><h2>Send fewer, better emails you are proud of.</h2><p>Create an account, import a CSV and review your first safety-checked drafts today.</p></div>
+        <div class="cta-btns"><a class="pill-btn pb-yellow" href="/auth.html#signup"><span class="pd"></span>Get started free</a><a class="pill-btn pb-blue" href="/auth.html"><span class="pd"></span>Sign in</a></div></div></div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="wrap foot-in">
-      <div class="foot-brand"><a class="brand" href="/"><span class="brand-mark"><i data-icon="arrow-up"></i></span><span>Reachwise</span></a><p class="muted">Personalized, compliant cold outreach with a human in the loop.</p></div>
-      <nav aria-label="Footer"><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
-      <nav aria-label="Account"><h4>Account</h4><a href="/auth.html">Sign in</a><a href="/auth.html#signup">Create account</a></nav>
-      <div class="foot-note"><h4>Compliance</h4><p>Cold email is regulated by laws such as CAN-SPAM, GDPR and CASL. Every email Reachwise sends includes your physical address and a one-click unsubscribe link, and unsubscribed or suppressed addresses are never emailed again. Whether you may contact someone is your responsibility.</p><p>LinkedIn drafts are for you to copy and send manually. Reachwise does not connect to LinkedIn.</p></div>
+    <div class="wrap">
+      <div class="support-bar"><div><b>Not sure yet?</b> <span>Read the straight answers, or create a free account and look around.</span></div><div class="cta-btns"><a class="pill-btn pb-blue" href="#faq"><span class="pd"></span>Read the FAQ</a><a class="pill-btn pb-yellow" href="/auth.html#signup"><span class="pd"></span>Create account</a></div></div>
+      <div class="foot-in">
+        <div class="foot-brand"><a class="brand" href="/"><span class="brand-mark"><i data-icon="arrow-up"></i></span><span>Reachwise</span></a><p>Personalized, compliant cold outreach with a human in the loop.</p></div>
+        <nav aria-label="Footer"><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+        <nav aria-label="Account"><h4>Account</h4><a href="/auth.html">Sign in</a><a href="/auth.html#signup">Create account</a></nav>
+        <div class="foot-note"><h4>Compliance</h4><p>Cold email is regulated by laws such as CAN-SPAM, GDPR and CASL. Every email Reachwise sends includes your physical address and a one-click unsubscribe link, and unsubscribed or suppressed addresses are never emailed again. Whether you may contact someone is your responsibility.</p><p>LinkedIn drafts are for you to copy and send manually. Reachwise does not connect to LinkedIn.</p></div>
+      </div>
+      <div class="foot-bot"><span>&copy; <span id="yr">2026</span> Reachwise. All rights reserved.</span><span>Demos on this page are illustrative.</span></div>
     </div>
-    <div class="wrap foot-bot"><span class="muted">&copy; <span id="yr">2026</span> Reachwise. All rights reserved.</span><span class="muted">Demos on this page are illustrative.</span></div>
   </footer>
   <script type="module" src="/landing/landing.js"></script>
 </body>

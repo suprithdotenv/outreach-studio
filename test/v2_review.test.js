@@ -343,11 +343,7 @@ test('nit: CSV import accepts bodies above 1 MB (escaped quotes) but other route
   assert.equal((await api.post('/leads', { name: big })).status, 413);
 });
 
-test('nit: theme toggle shows both icons on landing/auth pages, switched by CSS; themechange bubbles', () => {
-  for (const f of ['index.html', 'auth.html']) {
-    const html = read('public', f);
-    assert.match(html, /data-cls="ico-moon"/); assert.match(html, /data-cls="ico-sun"/);
-  }
-  assert.match(read('public', 'css', 'base.css'), /\.ico-sun[\s\S]*\.ico-moon/);
-  assert.match(read('public', 'js', 'theme.js'), /bubbles: true/);
+test('nit: light-only theme: no theme toggle on landing/auth pages, theme.js pins light', () => {
+  for (const f of ['index.html', 'auth.html']) assert.ok(!/data-theme-toggle/.test(read('public', f)), f);
+  assert.match(read('public', 'js', 'theme.js'), /data-theme', 'light'/);
 });

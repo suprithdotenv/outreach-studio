@@ -31,7 +31,7 @@ export async function mount(root) {
         <div class="field full"><span class="label">Sent today: <b class="num">${s.sent_today || 0}</b> of ${s.daily_limit || 30}</span><div class="progress ${pct > 90 ? 'meter-danger' : pct > 70 ? 'meter-warn' : ''}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Sent today"><i data-css="--w:${pct}%"></i></div></div></div></section>
       <div class="row mt-4"><button type="submit" class="btn btn-primary" id="s-save">Save settings</button><span class="muted" id="s-note" role="status"></span></div></form>
     <section class="card card-pad section-card mt-5"><h2>Account</h2><div class="row-wrap mt-3"><div class="grow"><b>${user ? user.email : ''}</b><p class="muted">Signed in${user && user.dev ? ' in local dev mode (in-memory data, no real auth)' : ''}.</p></div>
-      <button type="button" class="btn" data-theme-toggle>${ic('moon', 'icon-sm')} Toggle theme</button><button type="button" class="btn btn-danger" id="so">${ic('logout', 'icon-sm')} Sign out</button></div></section>
+      <button type="button" class="btn btn-danger" id="so">${ic('logout', 'icon-sm')} Sign out</button></div></section>
     <section class="card card-pad section-card"><h2>Good to know</h2><ul class="muted mt-2"><li>LinkedIn messages are copy-ready drafts only. Reachwise never connects to, automates or scrapes LinkedIn.</li><li>No open or click tracking is used.</li><li>Safety checks are heuristic: a human reviews every message.</li></ul></section>`);
   const form = $('#sf', root);
   form.elements.daily_limit.addEventListener('input', (e) => { $('#dl-val', root).textContent = e.target.value; });
