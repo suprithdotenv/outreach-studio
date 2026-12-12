@@ -17,8 +17,12 @@ function dbError(error) {
   if (code === '23514' || code === '22P02') return new HttpError(400, 'Invalid value');
   if (code === 'PGRST116') return new HttpError(404, 'Not found');
   if (code === '42501') return new HttpError(403, 'Not permitted');
-  console.error('DB error:', error.code, error.message);
-  return new HttpError(500, 'Database error');
+  console.error('DB error:', error.code, error.message, error.details || '', error.hint || '');
+  // Missing table/column = the database schema is behind the code. Say so, with the fix (no data is hidden or faked).
+  if (code === '42703' || code === '42P01' || code === 'PGRST204' || code === 'PGRST205') {
+    return new HttpError(500, 'Database schema is out of date: run supabase/migrations/002_v2.sql in the Supabase SQL editor, then reload', { code: 'schema_outdated', detail: error.message, fix: 'Run supabase/migrations/002_v2.sql (or supabase/schema.sql on a fresh project) in the Supabase SQL editor, then reload.' });
+  }
+  return new HttpError(500, 'Database error', { code: String(code || 'unknown'), detail: String(error.message || '').slice(0, 200) });
 }
 
 // Unwrap a supabase-style result {data, error}.
