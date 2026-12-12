@@ -1,6 +1,6 @@
 // Service-role database access. TRUST BOUNDARY: this is the ONLY module that reads
 // SUPABASE_SERVICE_ROLE_KEY, and it may only be imported by the cron route, the public
-// unsubscribe/marketplace/report pages, the webhooks (Resend, Razorpay), the research worker, org invites and billing. Callers must scope every write by
+// unsubscribe/marketplace/report pages, the webhooks (Resend, Razorpay), the research worker, org invites, billing and document storage. Callers must scope every write by
 // user_id/row id themselves (RLS does not apply to this client).
 const { createClient } = require('@supabase/supabase-js');
 const config = require('./config');

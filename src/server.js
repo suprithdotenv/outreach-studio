@@ -66,6 +66,7 @@ api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/valid
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
+api.use(require('./routes/documents'));
 api.use('/research', require('./routes/research'));
 api.use('/dashboard', require('./routes/dashboard'));
 api.use('/leads', require('./routes/leads'));
