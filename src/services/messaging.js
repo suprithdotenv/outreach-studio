@@ -75,6 +75,8 @@ async function recordReply(db, userId, lead, { content = null, channel = 'email'
     must(await db.from('leads').update({ status: 'replied' }).eq('user_id', userId).eq('id', lead.id));
     await onStatusChange(db, userId, lead, 'replied', { quiet: true });
   }
+  if (['researched', 'contacted'].includes(lead.deal_stage || 'researched')) must(await db.from('leads').update({ deal_stage: 'replied' }).eq('user_id', userId).eq('id', lead.id));
+  await require('./outlog').log(db, { userId, orgId: lead.org_id || null, eventId: lead.event_id || null, leadId: lead.id, companyId: lead.company_id || null, type: 'replied', payload: { source, channel } });
   await logEvent(db, userId, {
     lead_id: lead.id, channel, direction: 'inbound', event: 'reply_received',
     content: content ? String(content).slice(0, 5000) : `Reply recorded (${source})`,

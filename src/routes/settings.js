@@ -33,8 +33,10 @@ router.put('/settings', wrap(async (req, res) => {
 router.get('/email/status', wrap(async (req, res) => {
   const p = await sequencer.getProfile(req.db, req.user.id);
   const missing = ['sender_name', 'sender_email', 'physical_address'].filter((k) => !p[k]);
+  const prov = await email.resolve(req.db, req.user.id);
+  const gmail = require('../services/email/gmail');
   res.json({
-    provider: email.providerName(), ai: llm.providerName(),
+    provider: prov.name, ai: llm.providerName(), gmail: { configured: gmail.configured() && require('../services/crypto').configured(), mock: gmail.mock(), connected: prov.name === 'gmail', address: prov.account ? prov.account.address : null },
     unsubscribe_configured: unsub.configured(), profile_ready: !missing.length, missing,
   });
 }));

@@ -75,6 +75,28 @@ router.post('/:id/pitch-bulk', wrap(async (req, res) => {
   res.json({ drafted: done, skipped });
 }));
 
+// Follow-ups that stop on reply: enrols the prospect in an event follow-up sequence after the first email was sent. The cron drafts each
+// follow-up as PENDING; nothing is sent until you approve it, and a recorded reply (or unsubscribe) stops the sequence.
+router.post('/:id/prospects/:leadId/follow-up', wrap(async (req, res) => {
+  const { ev, lead } = await loadProspect(req);
+  const delays = Array.isArray((req.body || {}).delays) ? req.body.delays.map(Number) : [4, 9];
+  if (!delays.length || delays.length > 3 || !delays.every((d) => Number.isInteger(d) && d >= 1 && d <= 30)) throw new HttpError(400, 'delays must be 1 to 3 whole numbers of days (1-30)');
+  const first = must(await req.db.from('generated_messages').select('*').eq('lead_id', lead.id).eq('channel', 'email').eq('approval_status', 'sent').is('enrollment_id', null).limit(1))[0];
+  if (!first) throw new HttpError(409, 'Send the first email before scheduling follow-ups', { code: 'not_sent_yet' });
+  msg.assertContactable(lead);
+  const name = `${ev.name} follow-ups`.slice(0, 200);
+  let camp = must(await req.db.from('campaigns').select('*').eq('name', name))[0];
+  if (!camp) camp = must(await req.db.from('campaigns').insert({ user_id: req.user.id, name, status: 'active' }).select().single());
+  const have = must(await req.db.from('sequence_steps').select('step_no').eq('campaign_id', camp.id)).map((s) => s.step_no);
+  for (let i = 0; i <= delays.length; i++) if (!have.includes(i + 1)) must(await req.db.from('sequence_steps').insert({ user_id: req.user.id, campaign_id: camp.id, step_no: i + 1, delay_days: i === 0 ? 0 : delays[i - 1] - (delays[i - 2] || 0), subject_hint: i === 0 ? null : 'Following up on our sponsorship request', body_hint: i === 0 ? null : 'A gentle, short follow-up. Offer to answer questions or send the deck. No pressure.' }));
+  const existing = must(await req.db.from('enrollments').select('*').eq('campaign_id', camp.id).eq('lead_id', lead.id))[0];
+  if (existing) throw new HttpError(409, 'Follow-ups are already scheduled for this sponsor', { code: 'already_enrolled' });
+  const next = new Date(new Date(first.sent_at).getTime() + delays[0] * 86400000).toISOString();
+  const enr = must(await req.db.from('enrollments').insert({ user_id: req.user.id, campaign_id: camp.id, lead_id: lead.id, status: 'active', current_step: 2, next_send_at: next }).select().single());
+  must(await req.db.from('generated_messages').update({ enrollment_id: enr.id, step_no: 1, campaign_id: camp.id }).eq('id', first.id));
+  res.status(201).json({ enrollment: enr, next_send_at: next, steps: delays.length });
+}));
+
 router.get('/:id/pitches', wrap(async (req, res) => {
   const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
   const rows = must(await req.db.from('generated_messages').select('*').eq('event_id', ev.id).order('created_at', { ascending: false }));

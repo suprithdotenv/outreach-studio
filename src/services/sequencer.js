@@ -7,6 +7,7 @@ const unsub = require('./unsub');
 const limits = require('./limits');
 const msg = require('./messaging');
 const { fillPlaceholders, hasPlaceholder } = require('./placeholders');
+const storage = require('./storage');
 
 const DAY = 24 * 3600 * 1000;
 const LEASE_MS = 60 * 60 * 1000;
@@ -67,6 +68,16 @@ async function guard(db, userId, m, ctx, { now, enforceWindow }) {
   return null;
 }
 
+// Attached documents (PDFs) for an approved message: only documents of the message's own event.
+async function loadAttachments(db, userId, m) {
+  const ids = Array.isArray(m.attach_doc_ids) ? m.attach_doc_ids : [];
+  if (!ids.length || !m.event_id) return [];
+  const rows = must(await db.from('documents').select('*').in('id', ids).eq('event_id', m.event_id));
+  const out = [];
+  for (const d of rows) { try { out.push({ filename: `${d.title.replace(/[^a-zA-Z0-9._ -]/g, '_')}.pdf`, content: await storage.get(d.storage_path), mime: d.mime }); } catch (e) { /* file missing: skip, the user is told in the UI */ } }
+  return out;
+}
+
 async function loadCtx(db, userId, m) {
   const lead = must(await db.from('leads').select('*').eq('user_id', userId).eq('id', m.lead_id).maybeSingle());
   if (!lead) throw new HttpError(404, 'Lead not found');
@@ -97,7 +108,9 @@ async function recordSent(db, userId, m, ctx, { providerId = null, now }) {
   const patch = {};
   if (['new', 'qualified', 'unqualified'].includes(lead.status)) patch.status = 'contacted';
   if ((lead.pipeline_stage || 'new') === 'new') patch.pipeline_stage = 'contacted';
+  if ((lead.deal_stage || 'researched') === 'researched') patch.deal_stage = 'contacted';
   if (Object.keys(patch).length) must(await db.from('leads').update(patch).eq('id', lead.id).eq('user_id', userId));
+  await require('./outlog').log(db, { userId, orgId: m.org_id || lead.org_id || null, eventId: m.event_id || lead.event_id || null, leadId: lead.id, companyId: lead.company_id || null, type: 'sent', modelVersion: m.prompt_version || m.provider, payload: { step: m.step_no, channel: 'email', draft_chars: (m.original_body || '').length || null, final_chars: m.body.length, edited: m.original_body != null } });
   if (enrollment && enrollment.current_step === m.step_no) await advanceEnrollment(db, userId, enrollment, m.step_no, now);
   return row;
 }
@@ -129,22 +142,29 @@ async function sendMessage(db, userId, m, { now = new Date(), enforceWindow = fa
   const blocked = await guard(db, userId, m, ctx, { now, enforceWindow });
   if (blocked) return blocked;
   const { lead, profile } = ctx;
+  const prov = await email.resolve(db, userId);
+  const mode = prov.name;
+  if (mode === 'gmail') profile.sender_email = prov.account.address; // Gmail always sends as the connected account
   const rendered = renderEmail(m, lead, profile);
   const subject = fillPlaceholders(m.subject, profile);
-  const mode = email.providerName();
+  const attachments = await loadAttachments(db, userId, m);
 
+  if (mode !== 'mailto' && lead.company_id) { // fictional demo sponsors must never receive real mail
+    const co = must(await db.from('companies').select('source').eq('id', lead.company_id).maybeSingle());
+    if (co && co.source === 'demo') return fail(409, 'demo_data', 'This sponsor is demo data, so no real email is sent. Use "copy" to try the flow, or run a real search.');
+  }
   if (mode === 'mailto' && !confirm) {
-    return { ok: true, mode: 'mailto', sent: false, ...require('./email/mailto').build({ to: lead.email, subject, text: rendered.text }) };
+    return { ok: true, mode: 'mailto', sent: false, ...require('./email/mailto').build({ to: lead.email, subject, text: rendered.text, attachments }) };
   }
   if (!(await claim(db, userId, m))) return fail(409, 'conflict', 'Message changed or is already being sent; reload and try again');
 
   let providerId = null;
-  if (mode === 'resend' && !confirm) { // confirm = user already sent it themselves; only record it
+  if (mode !== 'mailto' && !confirm) { // confirm = user already sent it themselves; only record it
     try {
       const out = await email.send({
         from: `${profile.sender_name.replace(/[<>"\r\n]/g, '')} <${profile.sender_email}>`,
-        to: lead.email, replyTo: profile.reply_to || undefined, subject, text: rendered.text, headers: rendered.headers,
-      });
+        to: lead.email, replyTo: profile.reply_to || undefined, subject, text: rendered.text, headers: rendered.headers, attachments,
+      }, prov);
       providerId = out.id;
     } catch (e) {
       must(await db.from('generated_messages').update({ send_status: 'failed', error: String(e.message).slice(0, 300) }).eq('id', m.id).eq('user_id', userId));
@@ -186,7 +206,6 @@ async function runCron(db, { now = new Date(), cap = 100, budgetMs = 20000 } = {
   const due = must(await db.from('enrollments').select('*').eq('status', 'active')
     .in('campaign_id', campaigns.map((c) => c.id)).lte('next_send_at', now.toISOString()).order('next_send_at', { ascending: true }).limit(cap));
   result.due = due.length;
-  const mode = email.providerName();
 
   for (const e of due) {
     if (Date.now() - started > budgetMs) { result.skipped.push({ enrollment_id: e.id, reason: 'time_budget' }); continue; }
@@ -219,7 +238,7 @@ async function runCron(db, { now = new Date(), cap = 100, budgetMs = 20000 } = {
         continue;
       }
       if (m.approval_status !== 'approved') { skip(m.approval_status === 'sent' ? 'already_sent' : 'awaiting_approval'); continue; }
-      if (mode === 'mailto') { skip('manual_send_required'); continue; }
+      if ((await email.resolve(db, userId)).name === 'mailto') { skip('manual_send_required'); continue; }
       const out = await sendMessage(db, userId, m, { now, enforceWindow: true });
       if (out.ok) { result.sent++; continue; }
       if (['lead_blocked', 'suppressed'].includes(out.code)) { await msg.stopEnrollments(db, userId, e.lead_id, 'stopped'); result.stopped++; }

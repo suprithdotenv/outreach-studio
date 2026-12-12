@@ -49,6 +49,7 @@ api.use((req, res, next) => {
   res.status(503).json({ error: 'Server is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY (or DEV_MODE=1 for local development only).' });
 });
 // Secret/signature-authenticated routes (use the service-role client). Everything below requires a user JWT.
+api.use('/email', require('./routes/gmail').pub);
 api.use('/cron', require('./routes/cron'));
 api.use('/webhooks', require('./routes/webhooks'));
 api.use(auth);
@@ -63,6 +64,7 @@ const limiter = rateLimit({
 });
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
   '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
+api.use('/email', require('./routes/gmail').authed);
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
