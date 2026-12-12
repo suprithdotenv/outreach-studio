@@ -7,6 +7,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "DEV_MODE=1 node src/server.js",
+    "dev:local": "LINKEDIN_AUTOSEND=1 SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
+    "seed:local": "node scripts/seed-local.js",
+    "linkedin:send": "node scripts/linkedin-send.js",
     "test": "node --test"
   },
   "engines": {
