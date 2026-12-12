@@ -50,6 +50,7 @@ function willingnessRules(event, company, overlap) {
     reasons.push({ text: `${KIND_TEXT[e.kind] || KIND_TEXT.other}: ${e.claim}`, evidence_id: e.id, url: e.url, weight: w });
   }
   if (event.segment === 'ngo' && company.tier === 'csr') { s += 15; reasons.push({ text: 'CSR funders are the natural fit for a cause', weight: 15 }); }
+  if (company.open_to_sponsor) { s += 25; reasons.push({ text: 'They opted in to receive sponsorship proposals on Reachwise', weight: 25 }); }
   s += Math.round(overlap.score * 0.2);
   if (overlap.hits.length) reasons.push({ text: `Their audience overlaps yours (${overlap.hits.slice(0, 3).join(', ')})`, weight: Math.round(overlap.score * 0.2) });
   return { score: clamp(s), reasons };
@@ -62,7 +63,7 @@ function bestRoute(routes, tier) {
   let best = null;
   for (const r of routes || []) {
     let s = 0;
-    if (r.type === 'programme') s = 62; else if (r.type === 'form') s = 58; else if (r.type === 'page') s = 38; else if (r.type === 'phone') s = 45;
+    if (r.type === 'marketplace') s = 75; else if (r.type === 'programme') s = 62; else if (r.type === 'form') s = 58; else if (r.type === 'page') s = 38; else if (r.type === 'phone') s = 45;
     else if (r.type === 'walk_in') s = ['micro', 'small'].includes(tier) ? 65 : 28;
     else if (r.type === 'email') s = SPONSOR_INBOX.test(r.value) ? 62 : ROLE_INBOX.test(r.value) ? 38 : 50;
     s = Math.round(s * (CONF_MUL[r.confidence] || 0.8)); if (r.verified) s = Math.min(100, s + 8);
@@ -84,7 +85,7 @@ function timing(event, company, now = new Date()) {
 }
 
 const BAND = (s) => (s >= 70 ? 'high' : s >= 45 ? 'medium' : 'low');
-const CHANNEL = { programme: 'campus_programme', form: 'form', page: 'form', email: 'email', phone: 'phone', walk_in: 'walk_in' };
+const CHANNEL = { marketplace: 'marketplace', programme: 'campus_programme', form: 'form', page: 'form', email: 'email', phone: 'phone', walk_in: 'walk_in' };
 
 // Pure scoring of one prospect. `judge` (optional) is the LLM's { willingness, audience_overlap, reasons } for this company.
 function scoreOne(event, company, { judge = null, now = new Date(), tierOverride = null } = {}) {

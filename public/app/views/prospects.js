@@ -7,7 +7,7 @@ const TIERS = { micro: 'Micro / local', small: 'Small business', mid: 'Mid-size'
 const bandBadge = (b, s) => html`<span class="badge ${b === 'high' ? 'b-ok' : b === 'medium' ? 'b-info' : 'b-warn'}">${cap(b || '-')} fit${s != null ? ' · ' + s : ''}</span>`;
 const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '');
 const ROLE = { core: 'Core', stretch: 'Stretch', explore: 'Explore' };
-const CH = { walk_in: 'Walk in', email: 'Email', form: 'Online form', campus_programme: 'Campus programme', phone: 'Phone call', none: 'No route yet' };
+const CH = { marketplace: 'Reachwise brand inbox', walk_in: 'Walk in', email: 'Email', form: 'Online form', campus_programme: 'Campus programme', phone: 'Phone call', none: 'No route yet' };
 
 export async function mount(root, { id }) {
   const [{ event: ev }, rstatus] = await Promise.all([api.get('/events/' + id), api.get('/research/status')]);
@@ -70,6 +70,7 @@ export async function mount(root, { id }) {
       { heading: 'Wrong tier? Pick the right one' },
       ...Object.entries(TIERS).filter(([k]) => k !== r.tier).map(([k, label]) => ({ label, icon: 'tag', onClick: () => fb('wrong_tier', { tier: k }) })),
       { sep: true },
+      ...((r.routes || []).some((x) => x.type === 'marketplace') ? [{ label: 'Send proposal to their brand inbox', icon: 'send', onClick: async () => { try { const slug = r.routes.find((x) => x.type === 'marketplace').value; await api.post(`/marketplace/events/${id}/propose`, { slug, lead_id: r.id }); await load(); draw(); toast('Proposal sent to their inbox'); } catch (x) { toast(x.message, 'err'); } } }] : []),
       { label: 'Verify contact routes', icon: 'shield', onClick: async () => { try { const v = await api.post(`/events/${id}/prospects/${r.id}/verify`); open.add(r.id); await load(); draw(); toast(v.demo ? 'Demo data: routes are not checked over the network' : 'Routes checked'); } catch (x) { toast(x.message, 'err'); } } },
       { label: 'Find more routes', icon: 'link', onClick: async () => { try { const v = await api.post(`/events/${id}/prospects/${r.id}/find-route`); open.add(r.id); await load(); draw(); toast(v.note || `${v.added} new routes`, v.added ? 'ok' : 'info'); } catch (x) { toast(x.message, 'err'); } } },
       ...(r.routes || []).filter((x) => x.type === 'email' && x.confidence !== 'invalid').map((x) => ({ label: `Use ${x.value} for sending`, icon: 'mail', onClick: async () => { try { await api.post(`/events/${id}/prospects/${r.id}/use-email`, { email: x.value }); await load(); draw(); toast('Email set on this sponsor'); } catch (e2) { toast(e2.message, 'err'); } } })),

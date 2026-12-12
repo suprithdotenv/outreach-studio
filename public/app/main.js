@@ -7,6 +7,7 @@ import { start, go } from './router.js';
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { id: 'events', label: 'Events', icon: 'calendar' },
+  { id: 'marketplace', label: 'Marketplace', icon: 'tag' },
   { id: 'discover', label: 'Find people', icon: 'search' },
   { id: 'leads', label: 'Leads', icon: 'users' },
   { id: 'pipeline', label: 'Pipeline', icon: 'kanban' },

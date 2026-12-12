@@ -163,10 +163,11 @@ alter table public.leads add column if not exists user_feedback text;
 alter table public.leads add column if not exists deal_stage text not null default 'researched';
 alter table public.leads add column if not exists deal_amount numeric;
 alter table public.leads add column if not exists deal_in_kind text;
+alter table public.leads add column if not exists source_ref text;
 alter table public.leads add column if not exists feature_snapshot jsonb;
 do $$ begin
   alter table public.leads drop constraint if exists leads_source_chk;
-  alter table public.leads add constraint leads_source_chk check (source is null or source in ('manual','csv','web_search','research','marketplace','memory'));
+  alter table public.leads add constraint leads_source_chk check (source is null or source in ('manual','csv','web_search','research','marketplace','memory','carryover'));
   alter table public.leads drop constraint if exists leads_deal_stage_chk;
   alter table public.leads add constraint leads_deal_stage_chk check (deal_stage in ('researched','contacted','replied','negotiating','confirmed','paid','delivered','lost'));
   alter table public.leads drop constraint if exists leads_tier_chk;

@@ -33,6 +33,7 @@ app.use((req, res, next) => {
 
 // Public unsubscribe page (service-role scoped by signed token; see src/routes/public.js).
 app.use('/r', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/reports').pub);
+app.use('/b', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/marketplace').pub);
 app.use('/u', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/public'));
 
 const api = express.Router();
@@ -66,6 +67,7 @@ const limiter = rateLimit({
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
   '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
 api.use('/email', require('./routes/gmail').authed);
+api.use('/marketplace', require('./routes/marketplace').authed);
 api.use('/billing', require('./routes/billing'));
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
