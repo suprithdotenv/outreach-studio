@@ -302,3 +302,4 @@ body.app { background: var(--bg); }
 .preset:hover, .preset:focus-visible { border-color: var(--primary); outline: none; box-shadow: var(--shadow-1); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .reasons { margin: 0; padding-left: 18px; max-width: 460px; } .reasons li.neg { color: var(--muted); } tr.dim { opacity: .55; } .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pitch-body { white-space: pre-wrap; font-family: inherit; background: var(--sunken); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }

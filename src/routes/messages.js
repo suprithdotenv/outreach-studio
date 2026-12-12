@@ -77,9 +77,11 @@ router.put('/:id', wrap(async (req, res) => {
   if (m.approval_status === 'sent') throw new HttpError(409, 'Sent messages cannot be edited');
   const edit = validateMessageEdit(req.body, m.channel);
   const v = await validateMessage(edit);
-  const row = must(await req.db.from('generated_messages').update({
-    ...edit, approval_status: 'pending', ...vFields(v),
-  }).eq('id', m.id).select().single());
+  // Keep the AI's original text the first time a person edits it: draft vs final pairs show what users really want.
+  const patch = { ...edit, approval_status: 'pending', ...vFields(v) };
+  if (m.original_body == null && m.provider !== undefined && edit.body !== m.body) patch.original_body = m.body;
+  const row = must(await req.db.from('generated_messages').update(patch).eq('id', m.id).select().single());
+  if (patch.original_body) await require('../services/outlog').log(req.db, { userId: req.user.id, orgId: m.org_id || null, eventId: m.event_id || null, leadId: m.lead_id, type: 'edited', modelVersion: m.prompt_version || m.provider, payload: { channel: m.channel, before_chars: m.body.length, after_chars: edit.body.length } });
   res.json(row);
 }));
 
@@ -166,6 +168,7 @@ router.post('/:id/mark-sent', wrap(async (req, res) => {
   const patch = {};
   if (['new', 'qualified', 'unqualified'].includes(lead.status)) patch.status = 'contacted';
   if ((lead.pipeline_stage || 'new') === 'new') patch.pipeline_stage = 'contacted';
+  if ((lead.deal_stage || 'researched') === 'researched') patch.deal_stage = 'contacted';
   if (Object.keys(patch).length) must(await req.db.from('leads').update(patch).eq('id', lead.id));
   res.json(row);
 }));

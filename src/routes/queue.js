@@ -20,7 +20,8 @@ router.get('/queue', wrap(async (req, res) => {
       q = q.eq('validation_result', qs.validation);
     }
     if (qs.channel !== undefined) {
-      if (!CHANNELS.includes(qs.channel)) throw new HttpError(400, `channel must be one of: ${CHANNELS.join(', ')}`);
+      const ALL = [...CHANNELS, 'walkin', 'phone'];
+      if (!ALL.includes(qs.channel)) throw new HttpError(400, `channel must be one of: ${ALL.join(', ')}`);
       q = q.eq('channel', qs.channel);
     }
     return q;
