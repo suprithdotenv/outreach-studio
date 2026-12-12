@@ -71,6 +71,7 @@ api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
 api.use('/events', require('./routes/deals'));
+api.use('/events', require('./routes/memory'));
 api.use('/events', require('./routes/reports').router);
 api.use(require('./routes/documents'));
 api.use('/research', require('./routes/research'));
