@@ -1,0 +1,100 @@
+// Events = the organiser's brief ("event profile"). Chat-style builder with segment presets; every other module reads this profile.
+const express = require('express');
+const { HttpError, wrap, must } = require('../http');
+const { requireUuid } = require('../validate');
+const { getOwned } = require('./common');
+const brief = require('../services/brief');
+const orgs = require('../services/orgs');
+const { limitsFor } = require('../services/plans');
+const outlog = require('../services/outlog');
+
+const router = express.Router();
+const view = (ev) => ({ event: ev, next: brief.nextQuestion(ev), reality: brief.realityCheck(ev) });
+const chatPush = (ev, role, text) => [...(ev.chat || []), { role, text: String(text).slice(0, 2000), at: new Date().toISOString() }].slice(-60);
+
+router.get('/presets', (req, res) => res.json(brief.SEGMENT_KEYS.map((k) => ({ key: k, ...brief.SEGMENTS[k] }))));
+
+router.get('/', wrap(async (req, res) => {
+  const rows = must(await req.db.from('events').select('*').order('created_at', { ascending: false }));
+  const leads = must(await req.db.from('leads').select('id,event_id,deal_stage,deal_amount').in('event_id', rows.length ? rows.map((e) => e.id) : ['00000000-0000-0000-0000-000000000000']));
+  res.json(rows.map((e) => {
+    const mine = leads.filter((l) => l.event_id === e.id);
+    return { ...e, prospects: mine.length, confirmed: mine.filter((l) => ['confirmed', 'paid', 'delivered'].includes(l.deal_stage)).length,
+      raised: mine.filter((l) => ['confirmed', 'paid', 'delivered'].includes(l.deal_stage)).reduce((a, l) => a + (Number(l.deal_amount) || 0), 0) };
+  }));
+}));
+
+router.post('/', wrap(async (req, res) => {
+  const b = req.body || {};
+  const org = await orgs.current(req);
+  const lim = limitsFor(org.plan);
+  const open = must(await req.db.from('events').select('id,status').eq('org_id', org.id)).filter((e) => e.status !== 'archived').length;
+  if (open >= lim.events) throw new HttpError(402, `The ${lim.label} plan allows ${lim.events} active event${lim.events === 1 ? '' : 's'}. Archive one or upgrade.`, { code: 'plan_limit', limit: 'events' });
+  const segment = brief.SEGMENT_KEYS.includes(b.segment) ? b.segment : 'club';
+  const preset = brief.SEGMENTS[segment];
+  if (b.workspace_id) { requireUuid(b.workspace_id, 'workspace_id'); const w = must(await req.db.from('workspaces').select('id').eq('id', b.workspace_id).eq('org_id', org.id).maybeSingle()); if (!w) throw new HttpError(400, 'Workspace not found'); }
+  const prof = must(await req.db.from('profiles').select('city').eq('id', req.user.id).maybeSingle());
+  const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 200) : 'Untitled event';
+  const row = must(await req.db.from('events').insert({
+    user_id: req.user.id, org_id: org.id, workspace_id: b.workspace_id || null, name, segment, city: (prof && prof.city) || org.city || 'Bangalore',
+    offer: preset.offers.slice(0, 2), field_confidence: { segment: 1, city: 0.5 }, chat: [{ role: 'assistant', text: preset.opener, at: new Date().toISOString() }],
+  }).select().single());
+  res.status(201).json(view(row));
+}));
+
+router.get('/:id', wrap(async (req, res) => res.json(view(await getOwned(req.db, 'events', req.params.id, 'Event')))));
+
+router.delete('/:id', wrap(async (req, res) => {
+  await getOwned(req.db, 'events', req.params.id, 'Event');
+  must(await req.db.from('events').delete().eq('id', req.params.id));
+  res.status(204).end();
+}));
+
+// Direct edits by the user (forms next to the chat). Treated as corrections: confidence 1 and logged for learning.
+router.patch('/:id', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const b = req.body || {};
+  const patch = brief.sanitize(b);
+  if (b.status && ['draft', 'active', 'done', 'archived'].includes(b.status)) patch.status = b.status;
+  if (!Object.keys(patch).length) throw new HttpError(400, 'Nothing to update');
+  const fields = Object.keys(patch).filter((k) => k !== 'status');
+  const next = { ...patch };
+  for (const k of ['offer', 'constraints', 'credibility']) if (patch[k]) next[k] = patch[k]; // explicit edit replaces the list
+  if (patch.audience) next.audience = { ...(ev.audience || {}), ...patch.audience };
+  next.field_confidence = { ...(ev.field_confidence || {}), ...Object.fromEntries(fields.map((k) => [k, 1])) };
+  const row = must(await req.db.from('events').update(next).eq('id', ev.id).select().single());
+  if (fields.length) await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, type: 'corrected', modelVersion: 'brief-v1', payload: { fields, before: Object.fromEntries(fields.map((k) => [k, ev[k]])), after: Object.fromEntries(fields.map((k) => [k, row[k]])) } });
+  res.json(view(row));
+}));
+
+async function absorb(req, ev, message, role = 'user') {
+  const { patch, conf, source } = await brief.extract(message, ev);
+  const upd = brief.applyPatch(ev, patch, conf);
+  const merged = { ...ev, ...upd };
+  const next = brief.nextQuestion(merged);
+  const reality = brief.realityCheck(merged);
+  const reply = next ? next.question : 'That is enough to start. Review the profile on the right, then find sponsors.';
+  upd.chat = chatPush({ ...ev, chat: chatPush(ev, role, message) }, 'assistant', reply + (reality ? `\n\nReality check: ${reality.message}` : ''));
+  const row = must(await req.db.from('events').update(upd).eq('id', ev.id).select().single());
+  await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, type: 'brief_turn', modelVersion: `brief-v1:${source}`, payload: { fields: Object.keys(patch), source } });
+  return { ...view(row), extracted: Object.keys(patch), source };
+}
+
+router.post('/:id/turn', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const msg = typeof (req.body || {}).message === 'string' ? req.body.message.trim() : '';
+  if (!msg) throw new HttpError(400, 'Write a message');
+  if (msg.length > 2000) throw new HttpError(400, 'Message is too long (max 2000 characters)');
+  res.json(await absorb(req, ev, msg));
+}));
+
+// Pre-fill from pasted text (last year's deck, a sponsor list or a college page). Text only: the server never fetches user-supplied URLs.
+router.post('/:id/import', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const text = typeof (req.body || {}).text === 'string' ? req.body.text.trim() : '';
+  if (text.length < 20) throw new HttpError(400, 'Paste at least a few lines of text');
+  if (text.length > 20000) throw new HttpError(400, 'Text is too long (max 20000 characters)');
+  res.json(await absorb(req, ev, text.slice(0, 4000), 'user'));
+}));
+
+module.exports = router;
