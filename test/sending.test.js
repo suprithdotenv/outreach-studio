@@ -33,7 +33,7 @@ const approveAndSend = async (u, ev, p) => {
 test('gmail oauth: state is signed and bound to the user; token is stored encrypted; disconnect works', async () => {
   const u = as('g' + uniq());
   assert.equal((await u.get('/email/status')).body.gmail.configured, true);
-  const evil = await u.get(`/email/gmail/callback?code=mock-code&state=${encodeURIComponent(crypto.signState({ u: 'x' }).replace(/.$/, 'A'))}`);
+  const evil = await u.get(`/email/gmail/callback?code=mock-code&state=${encodeURIComponent(crypto.signState({ u: 'x' }).replace(/(.)$/, (c) => (c === 'A' ? 'B' : 'A')))}`);
   assert.match(evil.headers.location, /gmail=invalid/);
   await connect(u);
   const st = (await u.get('/email/status')).body; assert.equal(st.provider, 'gmail'); assert.equal(st.gmail.address, 'organiser@gmail.mock');
