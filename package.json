@@ -12,7 +12,9 @@
     "seed:local": "node scripts/seed-local.js",
     "test:e2e": "node e2e/ui.e2e.js",
     "start:local": "LLM_PROVIDER=claude-cli node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "ml:export": "node scripts/ml/export_dataset.js",
+    "ml:train": "node scripts/ml/train_baseline.js"
   },
   "engines": {
     "node": ">=18"

@@ -7,6 +7,7 @@ export const store = { settings: null, status: null, counts: null, campaigns: nu
 export async function loadBoot() {
   const [settings, status, counts] = await Promise.all([api.get('/settings'), api.get('/email/status'), api.get('/dashboard')]);
   Object.assign(store, { settings, status, counts });
+  store.isAdmin = await api.get('/admin/me').then(() => true, () => false);
   return store;
 }
 export async function refresh(parts = ['counts']) {

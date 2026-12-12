@@ -70,6 +70,7 @@ api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/valid
 api.use('/email', require('./routes/gmail').authed);
 api.use('/marketplace', require('./routes/marketplace').authed);
 api.use('/billing', require('./routes/billing').router);
+api.use('/admin', require('./routes/admin').router);
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));
