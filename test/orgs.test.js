@@ -9,6 +9,9 @@ test('every user gets an organisation; owner invites a member who joins with the
   // a non-member cannot see the org or invite
   const other = as('other' + uniq());
   assert.equal((await other.post(`/orgs/${me.org.id}/invites`, { email: 'x@y.test' })).status, 404);
+  const full = await owner.post(`/orgs/${me.org.id}/invites`, { email: 'mem@club.test' }); // Free plan has one seat
+  assert.equal(full.status, 402); assert.equal(full.body.details.limit, 'team');
+  await owner.post('/billing/dev-plan', { plan: 'club' });
   const inv = (await owner.post(`/orgs/${me.org.id}/invites`, { email: 'mem@club.test' })).body;
   assert.ok(inv.token);
   // wrong email cannot accept

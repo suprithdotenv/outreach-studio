@@ -67,6 +67,9 @@ router.post('/:id/invites', wrap(async (req, res) => {
   await asOwner(req);
   const email = str((req.body || {}).email, 254, 'Email').toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'Enter a valid email address');
+  const org = must(await req.db.from('organisations').select('plan').eq('id', req.params.id).single()); const lim = require('../services/plans').limitsFor(org.plan);
+  const seats = must(await req.db.from('org_members').select('user_id').eq('org_id', req.params.id)).length + must(await req.db.from('org_invites').select('id,accepted_at').eq('org_id', req.params.id)).filter((i) => !i.accepted_at).length;
+  if (seats >= lim.team) throw new HttpError(402, `Your ${lim.label} plan allows ${lim.team} team member${lim.team === 1 ? '' : 's'}. Upgrade to invite more.`, { code: 'plan_limit', limit: 'team' });
   const token = crypto.randomBytes(24).toString('hex');
   const row = must(await req.db.from('org_invites').insert({ org_id: req.params.id, email, token, invited_by: req.user.id }).select().single());
   res.status(201).json({ ...row, accept_path: `/app/#/team?invite=${token}` }); // no email is sent: the owner shares this link

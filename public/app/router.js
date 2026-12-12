@@ -13,6 +13,7 @@ const ROUTES = [
   { path: 'events/:id/report', mod: './views/report.js', nav: 'events', title: 'Reports', skel: 'cards' },
   { path: 'events/:id/memory', mod: './views/memory.js', nav: 'events', title: 'Memory', skel: 'cards' },
   { path: 'marketplace', mod: './views/marketplace.js', nav: 'marketplace', title: 'Marketplace', skel: 'cards' },
+  { path: 'pricing', mod: './views/pricing.js', nav: 'pricing', title: 'Plans', skel: 'cards' },
   { path: 'discover', mod: './views/discover.js', nav: 'discover', title: 'Find people', skel: 'cards' },
   { path: 'leads', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'leads/:id', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },

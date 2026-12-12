@@ -19,6 +19,10 @@ async function current(req) {
     org = must(await req.db.from('organisations').insert({ owner_id: req.user.id, name: 'My organisation', kind: 'club' }).select().single());
     // Real Postgres adds the owner membership by trigger; the email is stored for the members list.
   }
+  if (org.plan !== 'free' && org.plan_renews_at && new Date(org.plan_renews_at) < new Date()) { // a lapsed paid plan falls back to Free (data is kept; paid features lock)
+    const admin = require('../admin').adminDb();
+    if (admin) { must(await admin.from('organisations').update({ plan: 'free', plan_renews_at: null }).eq('id', org.id)); org = { ...org, plan: 'free', plan_renews_at: null }; }
+  }
   await setActive(req, org.id);
   const role = (members.find((m) => m.org_id === org.id) || { role: 'owner' }).role;
   req._org = { ...org, role };

@@ -308,3 +308,4 @@ body.app { background: var(--bg); }
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 10px; } .board .col { background: rgba(127,127,127,.06); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
 .board h3 { font-size: 13px; margin: 0 0 4px; } .deal-card { text-align: left; background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; color: inherit; } .deal-card:hover { border-color: #5b5bf0; }
 .timeline { list-style: none; padding: 0; } .timeline li { border-left: 2px solid #ddd; padding: 0 0 10px 10px; }
+.plan-cur { outline: 2px solid #5b5bf0; } .price { font-size: 20px; margin: 4px 0 10px; }

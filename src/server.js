@@ -25,7 +25,7 @@ app.use((req, res, next) => {
   let supa = '';
   try { if (config.supabaseUrl) supa = ' ' + new URL(config.supabaseUrl).origin; } catch (e) { /* invalid URL: omit */ }
   res.set('Content-Security-Policy', [
-    "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:",
+    "default-src 'self'", "script-src 'self' https://checkout.razorpay.com", "frame-src https://api.razorpay.com", "style-src 'self'", "img-src 'self' data:",
     `connect-src 'self'${supa}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
   ].join('; '));
   next();
@@ -54,6 +54,7 @@ api.use((req, res, next) => {
 api.use('/email', require('./routes/gmail').pub);
 api.use('/cron', require('./routes/cron'));
 api.use('/webhooks', require('./routes/webhooks'));
+api.use('/webhooks', require('./routes/billing').hook);
 api.use(auth);
 // Per-user (falls back to IP) limits on expensive routes. Runs after auth so req.user is set.
 const limiter = rateLimit({
@@ -68,7 +69,7 @@ api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/valid
   '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
 api.use('/email', require('./routes/gmail').authed);
 api.use('/marketplace', require('./routes/marketplace').authed);
-api.use('/billing', require('./routes/billing'));
+api.use('/billing', require('./routes/billing').router);
 api.use('/orgs', require('./routes/orgs'));
 api.use('/events', require('./routes/events'));
 api.use('/events', require('./routes/pitch'));

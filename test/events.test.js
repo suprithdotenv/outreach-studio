@@ -46,6 +46,7 @@ test('events are private to their org and the free plan allows one active event'
 
 test('team members of the org can read and edit the event', async () => {
   const o = as('o' + uniq()); const org = (await o.get('/orgs/me')).body.org;
+  await o.post('/billing/dev-plan', { plan: 'club' });
   const inv = (await o.post(`/orgs/${org.id}/invites`, { email: 't@club.test' })).body;
   const t = as('t' + uniq(), 't@club.test'); await t.post('/orgs/accept', { token: inv.token });
   const ev = (await o.post('/events', {})).body.event;

@@ -15,7 +15,8 @@ const NAV = [
   { id: 'queue', label: 'Review queue', icon: 'shield', pill: true },
   { id: 'inbox', label: 'Replies', icon: 'inbox' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', group: 'Insights' },
-  { id: 'settings', label: 'Settings', icon: 'settings', group: 'Account' },
+  { id: 'pricing', label: 'Plans', icon: 'sparkles', group: 'Account' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 const shell = $('#shell');
 let activeNav = 'dashboard', title = 'Dashboard', user = null;
