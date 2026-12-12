@@ -29,3 +29,6 @@ Real in dev: Express API, memdb, template + claude-cli/Groq/Anthropic LLM when c
 
 ## Acceptance
 All routes covered by memdb tests; RLS shapes tested (user A cannot see user B; org member can see org rows); FAIL drafts blocked; guards block sends; mock research returns Bangalore prospects with sources; `npm run dev` runs the full flow with labelled Bangalore seed data (club, fest, NGO, agency, open-to-sponsor businesses).
+
+## Status (all 16 items built, each as its own commit)
+Built and covered by tests on mocks: every item above. Not verified against live services: migration 005 and RLS on a real Postgres, live LLM/web-search research, real Gmail/Razorpay/Places/ZeroBounce calls (adapters and signature checks are tested with mocks and fake fetch). See the README for env vars and setup, and the final report for the production-readiness checklist.

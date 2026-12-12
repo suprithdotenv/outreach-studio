@@ -66,7 +66,9 @@ const limiter = rateLimit({
   handler: (req, res) => res.status(429).json({ error: 'Too many requests; slow down and try again shortly.' }),
 });
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
-  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
+  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept',
+  '/events/:id/discover', '/events/:id/turn', '/events/:id/import', '/events/:id/prospects/:leadId/pitch', '/events/:id/pitch-bulk', '/events/:id/deals/:leadId/suggest-reply',
+  '/events/:id/prospects/:leadId/verify', '/events/:id/prospects/:leadId/find-route', '/events/:id/documents', '/marketplace/events/:id/propose', '/billing/checkout'], limiter);
 api.use('/email', require('./routes/gmail').authed);
 api.use('/marketplace', require('./routes/marketplace').authed);
 api.use('/billing', require('./routes/billing').router);

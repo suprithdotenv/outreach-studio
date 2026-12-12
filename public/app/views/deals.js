@@ -14,10 +14,9 @@ export async function mount(root, { id }) {
   const draw = () => {
     const pct = d.target ? Math.min(100, Math.round((d.raised / d.target) * 100)) : 0;
     setHTML(root, html`${eventHead(ev, 'deals')}
-      <div class="stat-row"><div class="stat"><span class="muted">Raised (confirmed+)</span><b class="num">${rupees(d.raised)}</b></div><div class="stat"><span class="muted">Received (paid)</span><b class="num">${rupees(d.paid)}</b></div>${d.target ? html`<div class="stat grow"><span class="muted">Target ${rupees(d.target)} (${pct}%)</span><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span data-w="${pct}"></span></div></div>` : ''}</div>
+      <div class="stat-row"><div class="stat"><span class="muted">Raised (confirmed+)</span><b class="num">${rupees(d.raised)}</b></div><div class="stat"><span class="muted">Received (paid)</span><b class="num">${rupees(d.paid)}</b></div>${d.target ? html`<div class="stat grow"><span class="muted">Target ${rupees(d.target)} (${pct}%)</span><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i data-css="--w:${pct}%"></i></div></div>` : ''}</div>
       <div class="board">${d.stages.map((s) => html`<section class="col" aria-label="${LABEL[s]}"><h3>${LABEL[s]} <span class="pill">${d.columns[s].length}</span></h3>
         ${d.columns[s].map((l) => html`<button type="button" class="deal-card" data-deal="${l.id}"><b>${l.company || l.name}</b><span class="muted">${l.tier || ''}${l.deal_amount ? ' · ' + rupees(l.deal_amount) : l.ask_max ? ' · ask up to ' + rupees(l.ask_max) : ''}</span></button>`)}</section>`)}</div>`);
-    root.querySelectorAll('[data-w]').forEach((n) => { n.style.width = n.dataset.w + '%'; });
   };
   draw();
   const reload = async () => { d = await api.get(`/events/${id}/deals`); draw(); };
