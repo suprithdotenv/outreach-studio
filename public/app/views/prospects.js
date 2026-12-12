@@ -16,6 +16,8 @@ export async function mount(root, { id }) {
   await load();
 
   const reasonList = (r) => html`<ul class="reasons">${(r.reasons || []).map((x) => html`<li class="${x.weight < 0 ? 'neg' : ''}">${x.text}${safeUrl(x.url) ? html` <a href="${x.url}" target="_blank" rel="noopener noreferrer">source</a>` : ''}${x.by === 'ai' ? html` <span class="badge">AI</span>` : ''}</li>`)}</ul>`;
+  const routeBadge = (r) => (r.confidence === 'invalid' ? html`<span class="badge b-danger">Invalid</span>` : r.verified ? html`<span class="badge b-ok">Verified</span>` : r.confidence === 'low' ? html`<span class="badge b-warn">Low confidence</span>` : html`<span class="badge b-info">${cap(r.confidence || 'unverified')} confidence</span>`);
+  const routeList = (r) => html`<p class="muted mt-2"><b>Contact routes</b> (official pages first, never guessed)</p><ul class="reasons">${(r.routes || []).length ? (r.routes || []).map((x) => html`<li>${x.type === 'form' || x.type === 'page' || x.type === 'programme' ? (safeUrl(x.value) ? html`<a href="${x.value}" target="_blank" rel="noopener noreferrer">${x.label || x.type}</a>` : x.label || x.type) : html`${x.label || x.type}: ${x.value}`} ${routeBadge(x)}${x.check ? html`<div class="muted">${x.check}</div>` : ''}${safeUrl(x.source_url) ? html` <a href="${x.source_url}" target="_blank" rel="noopener noreferrer">source</a>` : ''}</li>`) : html`<li class="neg">No route found yet</li>`}</ul>${r.email ? html`<p class="muted">Sending to: ${r.email}</p>` : ''}`;
   const draw = () => {
     const searching = job && ['queued', 'running'].includes(job.status);
     setHTML(root, html`${eventHead(ev, 'prospects')}
@@ -38,7 +40,7 @@ export async function mount(root, { id }) {
           <td>${r.ask_max ? html`${rupees(r.ask_min)} to ${rupees(r.ask_max)}` : ''}<div class="muted">expected ${rupees(r.expected_value)}</div></td>
           <td class="nums">${r.capacity_score ?? '-'} / ${r.willingness_score ?? '-'} / ${r.reply_score ?? '-'}</td>
           <td>${CH[r.channel_best] || r.channel_best || ''}<div class="muted">${r.route_confidence && r.route_confidence !== 'none' ? r.route_confidence + ' confidence' : ''}</div></td>
-          <td>${open.has(r.id) ? reasonList(r) : html`<button type="button" class="btn btn-sm" data-why="${r.id}">${ic('eye', 'icon-sm')} Why (${(r.reasons || []).length})</button>`}</td>
+          <td>${open.has(r.id) ? html`${reasonList(r)}${routeList(r)}` : html`<button type="button" class="btn btn-sm" data-why="${r.id}">${ic('eye', 'icon-sm')} Why (${(r.reasons || []).length})</button>`}</td>
           <td><button type="button" class="btn btn-sm btn-icon" data-more="${r.id}" aria-label="Corrections and actions for ${r.name}">${ic('more', 'icon-sm')}</button></td></tr>`)}
       </tbody></table></div></div>` : empty({ icon: 'search', title: 'No sponsors yet', text: 'Run a search to get a ranked list of who can and will back this event.' })}`);
   };
@@ -67,6 +69,10 @@ export async function mount(root, { id }) {
       { label: 'They are closed / said no', icon: 'ban', onClick: () => fb('closed') },
       { heading: 'Wrong tier? Pick the right one' },
       ...Object.entries(TIERS).filter(([k]) => k !== r.tier).map(([k, label]) => ({ label, icon: 'tag', onClick: () => fb('wrong_tier', { tier: k }) })),
+      { sep: true },
+      { label: 'Verify contact routes', icon: 'shield', onClick: async () => { try { const v = await api.post(`/events/${id}/prospects/${r.id}/verify`); open.add(r.id); await load(); draw(); toast(v.demo ? 'Demo data: routes are not checked over the network' : 'Routes checked'); } catch (x) { toast(x.message, 'err'); } } },
+      { label: 'Find more routes', icon: 'link', onClick: async () => { try { const v = await api.post(`/events/${id}/prospects/${r.id}/find-route`); open.add(r.id); await load(); draw(); toast(v.note || `${v.added} new routes`, v.added ? 'ok' : 'info'); } catch (x) { toast(x.message, 'err'); } } },
+      ...(r.routes || []).filter((x) => x.type === 'email' && x.confidence !== 'invalid').map((x) => ({ label: `Use ${x.value} for sending`, icon: 'mail', onClick: async () => { try { await api.post(`/events/${id}/prospects/${r.id}/use-email`, { email: x.value }); await load(); draw(); toast('Email set on this sponsor'); } catch (e2) { toast(e2.message, 'err'); } } })),
       { sep: true },
       { label: 'More like this', icon: 'search', onClick: async () => { try { const j = await api.post(`/events/${id}/discover`, { count: 10, more_like_company_id: r.company_id, hint: `similar to ${r.name}` }); job = { id: j.id, status: j.status }; draw(); poll(); } catch (x) { toast(x.message, 'err'); } } },
       { label: 'Clear my feedback', onClick: () => fb('clear') },

@@ -169,4 +169,49 @@ router.patch('/:id/prospects/:leadId/feedback', wrap(async (req, res) => {
   res.json(row);
 }));
 
+const contacts = require('../services/contacts');
+async function prospect(req) {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event'); requireUuid(req.params.leadId, 'leadId');
+  const lead = must(await req.db.from('leads').select('*').eq('id', req.params.leadId).eq('event_id', ev.id).maybeSingle());
+  if (!lead) throw new HttpError(404, 'Prospect not found');
+  const company = lead.company_id ? must(await req.db.from('companies').select('*').eq('id', lead.company_id).maybeSingle()) : null;
+  return { ev, lead, company };
+}
+const saveRoutes = async (req, ev, lead, routes) => {
+  must(await req.db.from('leads').update({ routes }).eq('id', lead.id));
+  await matching.scoreEvent(req.db, ev, [{ ...lead, routes }]); // a verified route raises the reply score
+  return must(await req.db.from('leads').select('*').eq('id', lead.id).single());
+};
+
+// Verify every contact route (email: provider or MX check; pages: reachability). Results carry per-route confidence.
+router.post('/:id/prospects/:leadId/verify', wrap(async (req, res) => {
+  const { ev, lead, company } = await prospect(req);
+  const demo = !!(company && company.source === 'demo');
+  const routes = await contacts.verifyRoutes(lead.routes || [], { demo });
+  const row = await saveRoutes(req, ev, lead, routes);
+  await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, leadId: lead.id, type: 'verified', modelVersion: 'contacts-v1', payload: { routes: routes.map((r) => ({ type: r.type, verified: r.verified, confidence: r.confidence, method: r.method })) } });
+  res.json({ lead: row, method: contacts.hasProvider() ? process.env.EMAIL_VERIFY_PROVIDER : 'mx', demo });
+}));
+
+// Look for more routes (official pages and published contacts only).
+router.post('/:id/prospects/:leadId/find-route', wrap(async (req, res) => {
+  const { ev, lead, company } = await prospect(req);
+  if (!company) throw new HttpError(400, 'This prospect has no company record');
+  const found = await contacts.findMoreRoutes(company, ev.city);
+  const have = new Set((lead.routes || []).map((r) => r.type + '|' + r.value));
+  const routes = contacts.sortRoutes([...(lead.routes || []), ...found.routes.filter((r) => !have.has(r.type + '|' + r.value))]);
+  const row = await saveRoutes(req, ev, lead, routes);
+  res.json({ lead: row, added: routes.length - (lead.routes || []).length, note: found.note });
+}));
+
+// The user picks which published email to send to. Invalid emails are refused; MX-only ones are allowed but flagged.
+router.post('/:id/prospects/:leadId/use-email', wrap(async (req, res) => {
+  const { lead } = await prospect(req);
+  const r = (lead.routes || []).find((x) => x.type === 'email' && x.value === (req.body || {}).email);
+  if (!r) throw new HttpError(404, 'That email is not one of this sponsor\'s published routes');
+  if (r.confidence === 'invalid') throw new HttpError(400, 'That address failed verification and cannot be used', { code: 'email_invalid' });
+  if (!/^https:/.test(r.source_url || '')) throw new HttpError(400, 'Only emails published on a cited page can be used', { code: 'no_source' });
+  res.json(must(await req.db.from('leads').update({ email: r.value }).eq('id', lead.id).select().single()));
+}));
+
 module.exports = router;
