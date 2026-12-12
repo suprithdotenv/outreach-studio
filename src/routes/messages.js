@@ -81,7 +81,9 @@ router.post('/:id/validate', wrap(async (req, res) => {
 }));
 
 router.post('/:id/approve', wrap(async (req, res) => {
-  res.json(await msg.approveMessage(req.db, req.user.id, await loadMessage(req)));
+  const row = await msg.approveMessage(req.db, req.user.id, await loadMessage(req));
+  const bot = require('../services/linkedinBot').maybeStart(row); // local dev only, opt-in
+  res.json(bot ? { ...row, linkedin_bot: bot } : row);
 }));
 
 // Approve up to 100 messages; FAIL / blocked ones are skipped with a reason, never approved.
@@ -93,7 +95,9 @@ router.post('/approve-bulk', wrap(async (req, res) => {
     try {
       const m = must(await req.db.from('generated_messages').select('*').eq('id', id).maybeSingle());
       if (!m) { skipped.push({ id, reason: 'Message not found' }); continue; }
-      approved.push((await msg.approveMessage(req.db, req.user.id, m)).id);
+      const ap = await msg.approveMessage(req.db, req.user.id, m);
+      require('../services/linkedinBot').maybeStart(ap);
+      approved.push(ap.id);
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       skipped.push({ id, reason: e.message, status: e.status });

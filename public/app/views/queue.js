@@ -78,7 +78,7 @@ export async function mount(root) {
   async function act(a, btn) {
     const m = sel(); if (!m && !['new-draft', 'to-approved', 'to-pending', 'bulk-approve', 'bulk-clear'].includes(a)) return;
     switch (a) {
-      case 'approve': return busy(btn, async () => { await api.post(`/messages/${m.id}/approve`); toast('Approved'); advance(); await load(true); refresh(); });
+      case 'approve': return busy(btn, async () => { const ap = await api.post(`/messages/${m.id}/approve`); toast(ap && ap.linkedin_bot === 'started' ? 'Approved. LinkedIn bot started: a browser window is opening to send it (log in there if asked)' : 'Approved', 'ok'); advance(); await load(true); refresh(); });
       case 'reject': if (await confirmDialog('Reject this message?', 'It will be removed from the queue. You can generate a new one.', { confirmText: 'Reject', danger: true })) return busy(btn, async () => { await api.post(`/messages/${m.id}/reject`); toast('Rejected'); advance(); await load(true); refresh(); }); return undefined;
       case 'edit': editing = true; draw(); $('#ed-body', root).focus(); return undefined;
       case 'cancel-edit': editing = false; draw(); return undefined;
