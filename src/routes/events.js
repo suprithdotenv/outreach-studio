@@ -124,4 +124,49 @@ router.get('/:id/prospects', wrap(async (req, res) => {
   res.json(rows);
 }));
 
+const matching = require('../services/matching');
+const prospectsOf = async (req, ev) => must(await req.db.from('leads').select('*').eq('event_id', ev.id));
+
+router.post('/:id/rescore', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const leads = await prospectsOf(req, ev);
+  const done = await matching.scoreEvent(req.db, ev, leads);
+  res.json({ scored: done.length });
+}));
+
+// Proposes a mix of sponsors that adds up to the target (core + stretch + exploration) and marks them on the prospects.
+router.post('/:id/portfolio', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  const leads = await prospectsOf(req, ev);
+  const p = matching.pickPortfolio(ev, leads);
+  const picked = new Map(p.picks.map((x) => [x.lead_id, x.role]));
+  for (const l of leads) {
+    const role = picked.get(l.id) || null;
+    if ((l.portfolio_role || null) !== role) must(await req.db.from('leads').update({ portfolio_role: role }).eq('id', l.id));
+  }
+  await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, type: 'picked', modelVersion: matching.MODEL_VERSION, payload: { picks: p.picks.length, coverage: p.coverage } });
+  res.json(p);
+}));
+
+// User corrections: wrong tier (needs the right tier), closed (they said no / already sponsored elsewhere), great pick. Logged for learning.
+router.patch('/:id/prospects/:leadId/feedback', wrap(async (req, res) => {
+  const ev = await getOwned(req.db, 'events', req.params.id, 'Event');
+  requireUuid(req.params.leadId, 'leadId');
+  const lead = must(await req.db.from('leads').select('*').eq('id', req.params.leadId).eq('event_id', ev.id).maybeSingle());
+  if (!lead) throw new HttpError(404, 'Prospect not found');
+  const b = req.body || {}; const fb = b.feedback;
+  if (!['wrong_tier', 'closed', 'great', 'clear'].includes(fb)) throw new HttpError(400, 'feedback must be wrong_tier, closed, great or clear');
+  const patch = { user_feedback: fb === 'clear' ? null : fb };
+  if (fb === 'wrong_tier') {
+    if (!Object.keys(matching.TIER_BAND).includes(b.tier)) throw new HttpError(400, 'Choose the correct tier: ' + Object.keys(matching.TIER_BAND).join(', '));
+    patch.tier = b.tier;
+  }
+  if (fb === 'closed') patch.deal_stage = 'lost';
+  if (fb === 'clear' && lead.deal_stage === 'lost') patch.deal_stage = 'researched';
+  let row = must(await req.db.from('leads').update(patch).eq('id', lead.id).select().single());
+  if (fb === 'wrong_tier') { await matching.scoreEvent(req.db, ev, [row]); row = must(await req.db.from('leads').select('*').eq('id', lead.id).single()); }
+  await outlog.log(req.db, { userId: req.user.id, orgId: ev.org_id, eventId: ev.id, leadId: lead.id, companyId: lead.company_id, type: 'corrected', modelVersion: matching.MODEL_VERSION, payload: { feedback: fb, tier_before: lead.tier, tier_after: row.tier, features: lead.feature_snapshot } });
+  res.json(row);
+}));
+
 module.exports = router;

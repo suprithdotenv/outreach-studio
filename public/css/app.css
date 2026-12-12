@@ -301,3 +301,4 @@ body.app { background: var(--bg); }
 .preset { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .preset:hover, .preset:focus-visible { border-color: var(--primary); outline: none; box-shadow: var(--shadow-1); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.reasons { margin: 0; padding-left: 18px; max-width: 460px; } .reasons li.neg { color: var(--muted); } tr.dim { opacity: .55; } .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }

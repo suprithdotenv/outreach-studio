@@ -60,7 +60,7 @@ async function upsertCompany(admin, c) {
   const routes = mergeBy(hit ? hit.routes : [], c.routes || [], (r) => `${r.type}|${r.value}`);
   const row = { name: c.name, name_key, city_key, city: c.city || null, website: c.website || (hit && hit.website) || null, category: c.category || (hit && hit.category) || null,
     tier: c.tier || (hit && hit.tier) || null, size_hint: c.size_hint || (hit && hit.size_hint) || null, description: c.description || (hit && hit.description) || null,
-    evidence, routes, open_to_sponsor: !!(c.open_to_sponsor || (hit && hit.open_to_sponsor)), source: hit && hit.source !== c.source && hit.source === 'marketplace' ? hit.source : c.source || 'research' };
+    tags: [...new Set([...(hit ? hit.tags || [] : []), ...(c.tags || [])])].slice(0, 12), evidence, routes, open_to_sponsor: !!(c.open_to_sponsor || (hit && hit.open_to_sponsor)), source: hit && hit.source !== c.source && hit.source === 'marketplace' ? hit.source : c.source || 'research' };
   if (hit) return must(await admin.from('companies').update({ ...row, updated_at: new Date().toISOString() }).eq('id', hit.id).select().single());
   return must(await admin.from('companies').insert(row).select().single());
 }

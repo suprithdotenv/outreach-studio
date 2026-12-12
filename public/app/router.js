@@ -5,6 +5,7 @@ const ROUTES = [
   { path: 'dashboard', mod: './views/dashboard.js', nav: 'dashboard', title: 'Dashboard', skel: 'cards' },
   { path: 'events', mod: './views/events.js', nav: 'events', title: 'Events', skel: 'table' },
   { path: 'events/:id', mod: './views/event.js', nav: 'events', title: 'Event brief', skel: 'cards' },
+  { path: 'events/:id/prospects', mod: './views/prospects.js', nav: 'events', title: 'Sponsors', skel: 'table' },
   { path: 'discover', mod: './views/discover.js', nav: 'discover', title: 'Find people', skel: 'cards' },
   { path: 'leads', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'leads/:id', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },

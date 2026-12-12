@@ -503,6 +503,7 @@ create table if not exists public.companies (
   tier text check (tier in ('micro','small','mid','large','csr')),
   size_hint text,
   description text,
+  tags jsonb not null default '[]'::jsonb,
   evidence jsonb not null default '[]'::jsonb,   -- [{id, claim, url, kind}]
   routes jsonb not null default '[]'::jsonb,     -- [{type, value, source_url, confidence, verified, label}]
   open_to_sponsor boolean not null default false,
