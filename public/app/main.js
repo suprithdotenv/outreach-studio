@@ -15,7 +15,8 @@ const NAV = [
   { id: 'queue', label: 'Review queue', icon: 'shield', pill: true },
   { id: 'inbox', label: 'Replies', icon: 'inbox' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', group: 'Insights' },
-  { id: 'pricing', label: 'Plans', icon: 'sparkles', group: 'Account' },
+  { id: 'team', label: 'Team', icon: 'users', group: 'Account' },
+  { id: 'pricing', label: 'Plans', icon: 'sparkles' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
   { id: 'admin', label: 'Metrics', icon: 'chart', admin: true },
 ];

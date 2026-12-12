@@ -15,6 +15,7 @@ const ROUTES = [
   { path: 'marketplace', mod: './views/marketplace.js', nav: 'marketplace', title: 'Marketplace', skel: 'cards' },
   { path: 'pricing', mod: './views/pricing.js', nav: 'pricing', title: 'Plans', skel: 'cards' },
   { path: 'admin', mod: './views/admin.js', nav: 'admin', title: 'Metrics', skel: 'cards' },
+  { path: 'team', mod: './views/team.js', nav: 'team', title: 'Team', skel: 'cards' },
   { path: 'discover', mod: './views/discover.js', nav: 'discover', title: 'Find people', skel: 'cards' },
   { path: 'leads', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'leads/:id', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },

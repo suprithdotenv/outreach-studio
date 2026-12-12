@@ -14,10 +14,10 @@ export async function mount(root) {
     <p class="muted mt-3">${org.org.name} · ${org.org.plan} plan</p>`);
   draw();
   const newEvent = () => {
-    const m = openModal({ title: 'What are you raising sponsorship for?', size: 'lg', body: html`<div class="preset-grid">${presets.map((p) => html`<button type="button" class="preset" data-seg="${p.key}"><b>${p.label}</b><span class="muted">${p.hint}</span></button>`)}</div><div id="pe" class="form-error hide" role="alert"></div>`, footer: html`<button type="button" class="btn" data-x>Cancel</button>` });
+    const m = openModal({ title: 'What are you raising sponsorship for?', size: 'lg', body: html`${org.workspaces.length ? html`<div class="field"><label for="ws-pick">Client</label><select class="select" id="ws-pick"><option value="">No client (my own event)</option>${org.workspaces.map((w) => html`<option value="${w.id}">${w.name}</option>`)}</select></div>` : ''}<div class="preset-grid">${presets.map((p) => html`<button type="button" class="preset" data-seg="${p.key}"><b>${p.label}</b><span class="muted">${p.hint}</span></button>`)}</div><div id="pe" class="form-error hide" role="alert"></div>`, footer: html`<button type="button" class="btn" data-x>Cancel</button>` });
     m.el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-seg]'); if (!b) return;
-      try { const r = await api.post('/events', { segment: b.dataset.seg }); m.close(); go('events/' + r.event.id); } catch (x) { const el = m.el.querySelector('#pe'); el.textContent = x.message; el.classList.remove('hide'); }
+      try { const r = await api.post('/events', { segment: b.dataset.seg, workspace_id: (m.el.querySelector('#ws-pick') || {}).value || undefined }); m.close(); go('events/' + r.event.id); } catch (x) { const el = m.el.querySelector('#pe'); el.textContent = x.message; el.classList.remove('hide'); }
     });
   };
   on(root, 'click', '[data-act="new"]', newEvent);
