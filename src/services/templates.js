@@ -13,6 +13,10 @@ function role(lead) {
 }
 
 function initial({ lead, campaign, channel }) {
+  if (channel === 'linkedin') { // short, fits a 200-char connection note; NOT AI (labeled provider 'template')
+    const why = role(lead);
+    return { subject: null, body: `Hi ${firstName(lead)}, ${why ? `I noticed ${why}. ` : ''}I'd be glad to connect.\n\nBest,\n[Your name]`.slice(0, 400) };
+  }
   const why = role(lead);
   const lines = [`Hi ${firstName(lead)},`, ''];
   lines.push(why ? `I'm reaching out because ${why}${clean(lead.industry) ? ` in ${clean(lead.industry)}` : ''}.` : "I'm reaching out to introduce myself.");

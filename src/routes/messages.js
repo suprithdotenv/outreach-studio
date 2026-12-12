@@ -12,6 +12,16 @@ const STATUSES = ['pending', 'approved', 'rejected', 'sent'];
 
 const { vFields, assertContactable } = msg;
 
+const LINKEDIN_NOTE_MAX = 200; // connection-note limit; drafts are kept within it so they work for non-connections too
+// Optional free-text purpose of the message ("thank him for the session"). Treated as untrusted data by the LLM prompt.
+function optContext(v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'string') throw new HttpError(400, 'context must be text');
+  const t = v.trim();
+  if (t.length > 500) throw new HttpError(400, 'context must be at most 500 characters');
+  return t || null;
+}
+
 const withLeads = (req, messages) => msg.withLeads(req.db, messages);
 
 async function loadMessage(req) {
@@ -46,7 +56,8 @@ router.post('/generate', wrap(async (req, res) => {
   }
 
   const profile = await sequencer.getProfile(req.db, req.user.id);
-  const gen = await llm.generateMessage({ lead, campaign, channel: b.channel, profile });
+  const context = optContext(b.context);
+  const gen = await llm.generateMessage({ lead, campaign, channel: b.channel, profile, context, maxChars: b.channel === 'linkedin' ? LINKEDIN_NOTE_MAX : null });
   const v = await validateMessage(gen);
   const row = must(await req.db.from('generated_messages').insert({
     user_id: req.user.id, lead_id: lead.id, campaign_id: campaign ? campaign.id : null,
@@ -81,9 +92,7 @@ router.post('/:id/validate', wrap(async (req, res) => {
 }));
 
 router.post('/:id/approve', wrap(async (req, res) => {
-  const row = await msg.approveMessage(req.db, req.user.id, await loadMessage(req));
-  const bot = require('../services/linkedinBot').maybeStart(row); // local dev only, opt-in
-  res.json(bot ? { ...row, linkedin_bot: bot } : row);
+  res.json(await msg.approveMessage(req.db, req.user.id, await loadMessage(req)));
 }));
 
 // Approve up to 100 messages; FAIL / blocked ones are skipped with a reason, never approved.
@@ -95,9 +104,7 @@ router.post('/approve-bulk', wrap(async (req, res) => {
     try {
       const m = must(await req.db.from('generated_messages').select('*').eq('id', id).maybeSingle());
       if (!m) { skipped.push({ id, reason: 'Message not found' }); continue; }
-      const ap = await msg.approveMessage(req.db, req.user.id, m);
-      require('../services/linkedinBot').maybeStart(ap);
-      approved.push(ap.id);
+      approved.push((await msg.approveMessage(req.db, req.user.id, m)).id);
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       skipped.push({ id, reason: e.message, status: e.status });
@@ -124,7 +131,7 @@ router.post('/:id/regenerate', wrap(async (req, res) => {
     if (others.length) throw new HttpError(409, 'Another message for this lead and channel already exists');
   }
   const profile = await sequencer.getProfile(req.db, req.user.id);
-  const gen = await llm.generateMessage({ lead, campaign, channel: m.channel, profile });
+  const gen = await llm.generateMessage({ lead, campaign, channel: m.channel, profile, context: optContext((req.body || {}).context), maxChars: m.channel === 'linkedin' ? LINKEDIN_NOTE_MAX : null });
   const v = await validateMessage(gen);
   res.json(must(await req.db.from('generated_messages').update({
     subject: gen.subject, body: gen.body, provider: gen.provider, approval_status: 'pending', ...vFields(v),

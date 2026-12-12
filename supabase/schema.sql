@@ -51,7 +51,7 @@ create table if not exists public.generated_messages (
   channel text not null check (channel in ('linkedin','email')),
   subject text,
   body text not null,
-  provider text not null check (provider in ('anthropic','template')),
+  provider text not null check (provider in ('anthropic','groq','claude-cli','template')),
   validation_result text not null check (validation_result in ('PASS','FAIL')),
   severity text not null default 'none' check (severity in ('none','low','medium','high')),
   issues jsonb not null default '[]'::jsonb,
@@ -373,3 +373,13 @@ create trigger protect_suppressions before update or delete on public.suppressio
 
 -- ---------- table privileges for the signed-in role (RLS still applies) ----------
 grant select, insert, update, delete on public.sequence_steps, public.enrollments, public.suppressions to authenticated;
+
+-- v2.1: allow all recorded AI providers on databases created before this change (idempotent).
+alter table public.generated_messages drop constraint if exists generated_messages_provider_check;
+alter table public.generated_messages add constraint generated_messages_provider_check
+  check (provider in ('anthropic','groq','claude-cli','template'));
+
+-- v2.2: discovery provenance on leads (idempotent).
+alter table public.leads add column if not exists source text;
+alter table public.leads add column if not exists evidence_url text;
+alter table public.leads add column if not exists evidence_note text;

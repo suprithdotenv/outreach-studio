@@ -95,3 +95,12 @@ Static files in `public/`, vanilla ES modules and CSS, compatible with the CSP i
 - A do-not-contact or unsubscribed lead keeps that status through stage moves, replies and webhooks; only an explicit status change (confirmed in the UI) lifts do-not-contact, and an unsubscribe is never lifted. Starting an unsubscribed/DNC email to the same address by other means is blocked by the suppression list.
 - A one-off email draft is refused for a lead in an active sequence; the reverse (enrolling a lead that already has a one-off email draft) is not checked.
 - Unresolved `[placeholders]` (anything in square brackets) block sending with `placeholder_unresolved`; `[Your name]` is filled from the sender name (or profile full name) when the draft is generated.
+
+## Find people (audience discovery)
+**Find people** in the sidebar: describe who you want to reach (and why) in plain language. The AI turns it into targeting, searches public web pages (`ANTHROPIC_API_KEY` with web search, or the local `claude` CLI via `LLM_PROVIDER=claude-cli`), and returns up to 15 people **each with the public source page that shows them**. Select who to add: they become deduped, scored leads (with `source` / `evidence_url`), optionally with a LinkedIn draft each in the Review Queue. Nothing is sent without your approval. Emails and LinkedIn URLs are never guessed: a LinkedIn URL appears only if it was literally on a source page, and without one the lead cannot be sent to on LinkedIn until you add it. Run `supabase/migrations/004_discovery.sql` on existing databases. Groq and the template fallback cannot search the web.
+
+
+## Tests
+- `npm test`: unit/API tests (in-memory database, no network).
+- `npm run test:e2e`: headless-Chromium end-to-end test of the real UI (every page loads; Find people -> add leads + drafts -> review/approve -> queue LinkedIn send; manual lead form). Uses deterministic stub discovery (`DISCOVERY_STUB=1`, disabled in production). Needs `npm i --no-save playwright && npx playwright install chromium`.
+

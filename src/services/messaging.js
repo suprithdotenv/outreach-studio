@@ -101,7 +101,7 @@ async function approveMessage(db, userId, m) {
 
 async function withLeads(db, messages) {
   if (!messages.length) return messages;
-  const leads = must(await db.from('leads').select('id,name,email,company,job_title,status'));
+  const leads = must(await db.from('leads').select('id,name,email,company,job_title,status,linkedin_url'));
   const byId = Object.fromEntries(leads.map((l) => [l.id, l]));
   return messages.map((m) => ({ ...m, lead: byId[m.lead_id] || null }));
 }

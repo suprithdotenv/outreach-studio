@@ -7,9 +7,10 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "DEV_MODE=1 node src/server.js",
-    "dev:local": "LINKEDIN_AUTOSEND=1 SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
+    "dev:local": "LLM_PROVIDER=claude-cli SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
     "seed:local": "node scripts/seed-local.js",
-    "linkedin:send": "node scripts/linkedin-send.js",
+    "test:e2e": "node e2e/ui.e2e.js",
+    "start:local": "LLM_PROVIDER=claude-cli node src/server.js",
     "test": "node --test"
   },
   "engines": {

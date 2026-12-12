@@ -3,6 +3,7 @@ import { setHTML, html, skelCards, skelTable, errorState, on, emit } from './ui.
 
 const ROUTES = [
   { path: 'dashboard', mod: './views/dashboard.js', nav: 'dashboard', title: 'Dashboard', skel: 'cards' },
+  { path: 'discover', mod: './views/discover.js', nav: 'discover', title: 'Find people', skel: 'cards' },
   { path: 'leads', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'leads/:id', mod: './views/leads.js', nav: 'leads', title: 'Leads', skel: 'table' },
   { path: 'pipeline', mod: './views/pipeline.js', nav: 'pipeline', title: 'Pipeline', skel: 'cards' },

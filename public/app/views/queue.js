@@ -54,10 +54,10 @@ export async function mount(root) {
         ${issues.length ? html`<ul>${issues.map((i) => html`<li><span class="badge ${sevCls[i.severity] || ''}">${i.severity}</span> <b>${cap(i.category)}</b>${i.match ? html`: <code class="mono">${i.match}</code>` : ''}</li>`)}</ul>` : ''}
         ${m.suggestion ? html`<p><b>Suggestion:</b> ${m.suggestion}</p>` : ''}
         <div class="row-wrap"><button type="button" class="btn btn-sm" data-act="validate">${ic('refresh', 'icon-sm')} Re-check</button><button type="button" class="btn btn-sm" data-act="regenerate">${ic('sparkles', 'icon-sm')} Regenerate</button></div></section>
-      ${m.send_status === 'queued' ? html`<div class="banner warn">${ic('alert')}<div class="grow"><b>This email is marked as sending.</b> If it has been stuck for a while, the send probably crashed or timed out. Resetting lets you send again, but if your provider already delivered it the lead will receive a duplicate. Check your provider's logs first.<div class="mt-2"><button type="button" class="btn btn-sm" data-act="reset-send">Reset stuck send</button></div></div></div>` : ''}
+      ${m.send_status === 'queued' && email ? html`<div class="banner warn">${ic('alert')}<div class="grow"><b>This email is marked as sending.</b> If it has been stuck for a while, the send probably crashed or timed out. Resetting lets you send again, but if your provider already delivered it the lead will receive a duplicate. Check your provider's logs first.<div class="mt-2"><button type="button" class="btn btn-sm" data-act="reset-send">Reset stuck send</button></div></div></div>` : ''}
       ${m.error ? html`<div class="banner danger">${ic('alert')}<div>Last send attempt failed: ${m.error}</div></div>` : ''}
       <div class="row-wrap">${f.status === 'pending' ? html`<button type="button" class="btn btn-primary" data-act="approve" ${fail ? 'disabled' : ''} ${fail ? html`data-tip="Safety FAIL: edit or regenerate first"` : ''}>${ic('check', 'icon-sm')} Approve <span class="kbd">A</span></button><button type="button" class="btn" data-act="edit">${ic('edit', 'icon-sm')} Edit <span class="kbd">E</span></button><button type="button" class="btn btn-danger" data-act="reject">${ic('x', 'icon-sm')} Reject <span class="kbd">R</span></button>`
-        : email ? html`<button type="button" class="btn btn-primary" data-act="send" ${fail ? 'disabled' : ''}>${ic('send', 'icon-sm')} Send now</button><button type="button" class="btn btn-danger" data-act="reject">Reject</button>` : html`<button type="button" class="btn btn-primary" data-act="copy">${ic('copy', 'icon-sm')} Copy message</button><button type="button" class="btn" data-act="mark-sent">${ic('check', 'icon-sm')} I sent it on LinkedIn</button><button type="button" class="btn btn-danger" data-act="reject">Reject</button>`}</div>
+        : email ? html`<button type="button" class="btn btn-primary" data-act="send" ${fail ? 'disabled' : ''}>${ic('send', 'icon-sm')} Send now</button><button type="button" class="btn btn-danger" data-act="reject">Reject</button>` : html`<button type="button" class="btn" data-act="copy">${ic('copy', 'icon-sm')} Copy message</button><button type="button" class="btn" data-act="mark-sent">${ic('check', 'icon-sm')} I sent it on LinkedIn</button><button type="button" class="btn btn-danger" data-act="reject">Reject</button>`}</div>
       ${f.status === 'approved' && email ? html`<p class="muted">${store.status && store.status.provider === 'resend' ? 'Sends through your email provider now, after re-checking safety, suppression and your daily limit.' : 'No email provider is connected: you will get a ready-to-send mail app link and a copy button. Nothing counts as sent until you confirm.'}</p>` : ''}</div>`;
   }
   function draw() {
@@ -78,7 +78,7 @@ export async function mount(root) {
   async function act(a, btn) {
     const m = sel(); if (!m && !['new-draft', 'to-approved', 'to-pending', 'bulk-approve', 'bulk-clear'].includes(a)) return;
     switch (a) {
-      case 'approve': return busy(btn, async () => { const ap = await api.post(`/messages/${m.id}/approve`); toast(ap && ap.linkedin_bot === 'started' ? 'Approved. LinkedIn bot started: a browser window is opening to send it (log in there if asked)' : 'Approved', 'ok'); advance(); await load(true); refresh(); });
+      case 'approve': return busy(btn, async () => { await api.post(`/messages/${m.id}/approve`); toast('Approved'); advance(); await load(true); refresh(); });
       case 'reject': if (await confirmDialog('Reject this message?', 'It will be removed from the queue. You can generate a new one.', { confirmText: 'Reject', danger: true })) return busy(btn, async () => { await api.post(`/messages/${m.id}/reject`); toast('Rejected'); advance(); await load(true); refresh(); }); return undefined;
       case 'edit': editing = true; draw(); $('#ed-body', root).focus(); return undefined;
       case 'cancel-edit': editing = false; draw(); return undefined;
@@ -125,13 +125,14 @@ export async function mount(root) {
   function newDraft() {
     let leads = [];
     const m = openModal({ title: 'New one-off draft', size: 'sm', body: html`<div class="col gap-3"><div class="field"><label for="nd-q">Find a lead</label><input class="input" id="nd-q" type="search" placeholder="Search by name, company or email"></div><div class="field"><label for="nd-lead">Lead</label><select class="select" id="nd-lead"></select></div>
-        <div class="field"><label for="nd-ch">Channel</label><select class="select" id="nd-ch"><option value="email">Email</option><option value="linkedin">LinkedIn (copy-ready draft)</option></select></div></div>`,
+        <div class="field"><label for="nd-ch">Channel</label><select class="select" id="nd-ch"><option value="email">Email</option><option value="linkedin">LinkedIn (copy-ready draft)</option></select></div>
+        <div class="field"><label for="nd-ctx">What is the message about? (optional)</label><textarea class="input" id="nd-ctx" rows="2" maxlength="500" placeholder="e.g. Thank them for a great session"></textarea></div></div>`,
       footer: html`<button type="button" class="btn" data-x>Cancel</button><button type="button" class="btn btn-primary" id="nd-go">${ic('sparkles', 'icon-sm')} Generate</button>` });
     const fill = async () => { leads = await api.get('/leads' + qs({ q: m.el.querySelector('#nd-q').value.trim(), page: 1, page_size: 50, sort: 'name' })).catch(() => []); setHTML(m.el.querySelector('#nd-lead'), html`${leads.length ? leads.map((l) => html`<option value="${l.id}">${l.name}${l.company ? ' (' + l.company + ')' : ''}</option>`) : html`<option value="">No leads found</option>`}`); };
     m.el.querySelector('#nd-q').addEventListener('input', debounce(fill, 250)); fill();
     m.el.querySelector('#nd-go').addEventListener('click', (e) => busy(e.currentTarget, async () => {
       const id = m.el.querySelector('#nd-lead').value; if (!id) throw new Error('Choose a lead first');
-      const row = await api.post('/messages/generate', { lead_id: id, channel: m.el.querySelector('#nd-ch').value });
+      const row = await api.post('/messages/generate', { lead_id: id, channel: m.el.querySelector('#nd-ch').value, context: m.el.querySelector('#nd-ctx').value.trim() || undefined });
       toast('Draft created'); m.close(); f.status = 'pending'; setTab(); selId = row.id; await load(true); refresh();
     }));
   }

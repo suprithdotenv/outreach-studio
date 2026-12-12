@@ -62,9 +62,10 @@ const limiter = rateLimit({
   handler: (req, res) => res.status(429).json({ error: 'Too many requests; slow down and try again shortly.' }),
 });
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
-  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate'], limiter);
+  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept'], limiter);
 api.use('/dashboard', require('./routes/dashboard'));
 api.use('/leads', require('./routes/leads'));
+api.use('/discover', require('./routes/discover'));
 api.use('/campaigns', require('./routes/sequences'));
 api.use('/campaigns', require('./routes/campaigns'));
 api.use('/enrollments', require('./routes/enrollments'));
