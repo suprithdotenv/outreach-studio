@@ -20,7 +20,6 @@ async function getProfile(db, userId) {
   const cfg = require('../config');
   const out = { daily_limit: 30, timezone: 'UTC', ...(p || {}) };
   if (cfg.dailyEmailLimit) out.daily_limit = Math.min(out.daily_limit, cfg.dailyEmailLimit); // env cap
-  if (!out.sender_email && cfg.resendFrom) out.sender_email = cfg.resendFrom;
   return out;
 }
 
@@ -145,6 +144,11 @@ async function sendMessage(db, userId, m, { now = new Date(), enforceWindow = fa
   const prov = await email.resolve(db, userId);
   const mode = prov.name;
   if (mode === 'gmail') profile.sender_email = prov.account.address; // Gmail always sends as the connected account
+  let envelope = { from: `${String(profile.sender_name).replace(/[<>"\r\n]/g, '')} <${profile.sender_email}>`, replyTo: profile.reply_to || undefined };
+  if (mode === 'resend' && !confirm) { // bot sender: From is always the platform address; replies go to the user
+    envelope = require('./email/identity').botEnvelope(profile, lead);
+    if (envelope.error) return fail(503, 'sender_not_configured', envelope.error);
+  }
   const rendered = renderEmail(m, lead, profile);
   const subject = fillPlaceholders(m.subject, profile);
   const attachments = await loadAttachments(db, userId, m);
@@ -162,8 +166,7 @@ async function sendMessage(db, userId, m, { now = new Date(), enforceWindow = fa
   if (mode !== 'mailto' && !confirm) { // confirm = user already sent it themselves; only record it
     try {
       const out = await email.send({
-        from: `${profile.sender_name.replace(/[<>"\r\n]/g, '')} <${profile.sender_email}>`,
-        to: lead.email, replyTo: profile.reply_to || undefined, subject, text: rendered.text, headers: rendered.headers, attachments,
+        from: envelope.from, to: lead.email, replyTo: envelope.replyTo, subject, text: rendered.text, headers: rendered.headers, attachments,
       }, prov);
       providerId = out.id;
     } catch (e) {

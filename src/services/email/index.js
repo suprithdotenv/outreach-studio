@@ -1,4 +1,5 @@
-// Pluggable email provider per user: Gmail (their own connected account, default) > Resend (server key) > mailto/copy fallback.
+// Pluggable email provider per user: Gmail (only if the user chose to connect it) > the bot sender (Resend on the
+// platform domain, the default; see identity.js) > mailto/copy fallback when no Resend key is set.
 const config = require('../../config');
 const resend = require('./resend');
 const mailto = require('./mailto');

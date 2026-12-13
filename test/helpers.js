@@ -4,6 +4,7 @@ process.env.SUPABASE_URL = '';
 process.env.SUPABASE_ANON_KEY = '';
 process.env.ANTHROPIC_API_KEY = '';
 process.env.RESEND_API_KEY = '';
+process.env.RESEND_FROM_EMAIL = 'outreach@mail.reachwise.test';
 process.env.CRON_SECRET = 'test-cron-secret';
 process.env.RATE_LIMIT_MAX = '100000';
 process.env.STORAGE_DIR = require('path').join(require('os').tmpdir(), 'reachwise-test-storage-' + process.pid);
