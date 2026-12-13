@@ -7,6 +7,7 @@ const config = require('../config');
 const { adminDb } = require('../admin');
 const { wrap, must } = require('../http');
 const msg = require('../services/messaging');
+const identity = require('../services/email/identity');
 
 const router = express.Router();
 const TOLERANCE_S = 5 * 60;
@@ -67,7 +68,8 @@ const toList = (to) => (Array.isArray(to) ? to : [to]).filter(Boolean).map(addr)
 
 // Inbound email attribution. Never matches across users and never scans a global list:
 //  1. In-Reply-To/References -> generated_messages.provider_message_id (indexed lookup), or
-//  2. fallback: the message was addressed to exactly one user's sender_email/reply_to, and that user has emailed this sender.
+//  2. a tagged inbound recipient (replies+<lead id>@RESEND_INBOUND_EMAIL domain) sent from that lead's address, or
+//  3. fallback: the message was addressed to exactly one user's sender_email/reply_to, and that user has emailed this sender.
 async function handleInbound(db, data) {
   const from = addr(data.from);
   if (!from) return;
@@ -76,6 +78,16 @@ async function handleInbound(db, data) {
   if (cands.length) {
     const hits = must(await db.from('generated_messages').select('user_id,lead_id').eq('approval_status', 'sent').eq('channel', 'email').in('provider_message_id', cands).order('sent_at', { ascending: false }).limit(1));
     if (hits.length) target = { userId: hits[0].user_id, leadId: hits[0].lead_id };
+  }
+  if (!target) { // 2. tagged Reply-To from the bot sender: replies+<lead id>@inbound, accepted only from that lead's own address
+    for (const to of toList(data.to)) {
+      const leadId = identity.leadIdFromInbound(to);
+      if (!leadId) continue;
+      const lead = must(await db.from('leads').select('id,user_id,email').eq('id', leadId).maybeSingle());
+      if (!lead || String(lead.email || '').toLowerCase() !== from) continue;
+      const sent = must(await db.from('generated_messages').select('id').eq('user_id', lead.user_id).eq('lead_id', lead.id).eq('approval_status', 'sent').eq('channel', 'email').limit(1));
+      if (sent.length) { target = { userId: lead.user_id, leadId: lead.id }; break; }
+    }
   }
   if (!target) {
     const owners = new Set();
