@@ -35,7 +35,10 @@ router.get('/email/status', wrap(async (req, res) => {
   const missing = ['sender_name', 'sender_email', 'physical_address'].filter((k) => !p[k]);
   const prov = await email.resolve(req.db, req.user.id);
   const gmail = require('../services/email/gmail');
+  const config = require('../config');
+  const identity = require('../services/email/identity');
   res.json({
+    sender: prov.name === 'resend' ? { mode: 'bot', configured: !!config.resendFrom, from: config.resendFrom || null, brand: config.senderBrand, reply_to: identity.userReplyAddress(p), replies_tracked: !!config.resendInbound } : null,
     provider: prov.name, ai: llm.providerName(), gmail: { configured: gmail.configured() && require('../services/crypto').configured(), mock: gmail.mock(), connected: prov.name === 'gmail', address: prov.account ? prov.account.address : null },
     unsubscribe_configured: unsub.configured(), profile_ready: !missing.length, missing,
   });
