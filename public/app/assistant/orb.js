@@ -30,7 +30,7 @@ export function createOrb(canvas) {
     if (!still) {
       if (state === 'idle') scale = 1 + Math.sin((t / 6) * Math.PI * 2) * 0.035;
       else if (state === 'listening') scale = 1 + shown * 0.18 + pulse * 0.08 + Math.sin(t * 2) * 0.01;
-      else if (state === 'speaking') scale = 1 + pulse * 0.13;
+      else if (state === 'speaking') scale = 1 + shown * 0.18 + pulse * 0.13;
       else if (state === 'requesting') scale = 0.96 + Math.sin(t * 5) * 0.02;
     }
     const color = COLORS[state] || COLORS.idle;

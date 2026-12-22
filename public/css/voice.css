@@ -231,3 +231,15 @@ button.row-main:hover { background: var(--raised); }
   .researching .ring { animation: none; border-color: var(--research); }
   .countdown { animation: none; }
 }
+
+/* Spoken turns are heard rather than read, until the transcript is asked for. */
+.stage:not(.show-transcript) .msg.spoken:not(:has(.flag)) { display: none; }
+
+/* In a spoken conversation the orb is the screen, unless there is something to read or act on. */
+@media (min-height: 701px) {
+  .stage.active.live:not(.show-transcript):not(:has(.transcript > li:not(.msg), .msg:not(.spoken), .msg .flag)) .scroll { display: none; }
+  .stage.active.live:not(.show-transcript):not(:has(.transcript > li:not(.msg), .msg:not(.spoken), .msg .flag)) .dock { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .stage.active.live:not(.show-transcript):not(:has(.transcript > li:not(.msg), .msg:not(.spoken), .msg .flag)) .dock .column { flex: 1; }
+  .stage.active.live:not(.show-transcript):not(:has(.transcript > li:not(.msg), .msg:not(.spoken), .msg .flag)) .orb-wrap { margin-block: auto; }
+  .stage.active.live:not(.show-transcript):not(:has(.transcript > li:not(.msg), .msg:not(.spoken), .msg .flag)) .orb { width: min(340px, 40vh, 80vw); }
+}

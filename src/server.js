@@ -24,9 +24,10 @@ app.use((req, res, next) => {
   res.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   let supa = '';
   try { if (config.supabaseUrl) supa = ' ' + new URL(config.supabaseUrl).origin; } catch (e) { /* invalid URL: omit */ }
+  const voice = config.voiceUrl ? ' ' + config.voiceUrl : '';
   res.set('Content-Security-Policy', [
     "default-src 'self'", "script-src 'self' https://checkout.razorpay.com", "frame-src https://api.razorpay.com", "style-src 'self'", "img-src 'self' data:",
-    `connect-src 'self'${supa}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
+    `connect-src 'self'${supa}${voice}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
   ].join('; '));
   next();
 });
@@ -43,6 +44,7 @@ api.get('/config', (req, res) => res.json({
   supabaseUrl: config.supabaseUrl,
   supabaseAnonKey: config.supabaseAnonKey,
   devMode: config.devMode,
+  voiceUrl: config.voiceUrl,
   llmProvider: llm.providerName(),
 }));
 // Without Supabase config (and without explicit DEV_MODE=1 outside production) the API is unusable.
