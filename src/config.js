@@ -17,7 +17,13 @@ const config = {
   get anthropicKey() { return process.env.ANTHROPIC_API_KEY || ''; },
   get groqKey() { return process.env.GROQ_API_KEY || ''; },
   get groqModel() { return process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'; },
-  get resendFrom() { return process.env.RESEND_FROM_EMAIL || ''; },
+  // Bot sender: every Resend email goes out From this platform address (on your verified domain), with the user's
+  // name as the display name and their own email as Reply-To. Users never connect an account or provide keys.
+  get resendFrom() { return (process.env.RESEND_FROM_EMAIL || '').trim(); },
+  get senderBrand() { return (process.env.SENDER_BRAND || 'Reachwise').trim(); },
+  // Optional: an address on a Resend inbound domain (e.g. replies@in.example.com). When set, each email's Reply-To also
+  // carries replies+<lead id>@... so replies reach the app (stopping follow-ups) as well as the user's inbox.
+  get resendInbound() { return (process.env.RESEND_INBOUND_EMAIL || '').trim().toLowerCase(); },
   get dailyEmailLimit() { return parseInt(process.env.DAILY_EMAIL_LIMIT, 10) || 0; },
   anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
   get isProduction() { return process.env.NODE_ENV === 'production' || !!process.env.VERCEL; },

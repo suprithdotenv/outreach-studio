@@ -76,7 +76,7 @@ test('resend mode: sends with List-Unsubscribe headers + footer; second send rej
   assert.equal(calls.length, 1);
   const c = calls[0];
   assert.equal(c.headers.Authorization, 'Bearer re_test_key');
-  assert.equal(c.body.to[0], lead.email); assert.equal(c.body.from, 'Sam Sender <sam@example.com>');
+  assert.equal(c.body.to[0], lead.email); assert.equal(c.body.from, '"Sam Sender via Reachwise" <outreach@mail.reachwise.test>'); assert.deepEqual(c.body.reply_to, ['sam@example.com']);
   assert.match(c.body.headers['List-Unsubscribe'], /^<http.*\/u\/.+>$/);
   assert.equal(c.body.headers['List-Unsubscribe-Post'], 'List-Unsubscribe=One-Click');
   assert.match(c.body.text, /Unsubscribe: /); assert.match(c.body.text, /1 Main St/);

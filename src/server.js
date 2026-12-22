@@ -25,13 +25,15 @@ app.use((req, res, next) => {
   let supa = '';
   try { if (config.supabaseUrl) supa = ' ' + new URL(config.supabaseUrl).origin; } catch (e) { /* invalid URL: omit */ }
   res.set('Content-Security-Policy', [
-    "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:",
+    "default-src 'self'", "script-src 'self' https://checkout.razorpay.com", "frame-src https://api.razorpay.com", "style-src 'self'", "img-src 'self' data:",
     `connect-src 'self'${supa}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
   ].join('; '));
   next();
 });
 
 // Public unsubscribe page (service-role scoped by signed token; see src/routes/public.js).
+app.use('/r', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/reports').pub);
+app.use('/b', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/marketplace').pub);
 app.use('/u', (req, res, next) => (config.devMode || config.supabaseConfigured ? next() : res.status(503).type('text').send('Not configured')), require('./routes/public'));
 
 const api = express.Router();
@@ -49,8 +51,10 @@ api.use((req, res, next) => {
   res.status(503).json({ error: 'Server is not configured: set SUPABASE_URL and SUPABASE_ANON_KEY (or DEV_MODE=1 for local development only).' });
 });
 // Secret/signature-authenticated routes (use the service-role client). Everything below requires a user JWT.
+api.use('/email', require('./routes/gmail').pub);
 api.use('/cron', require('./routes/cron'));
 api.use('/webhooks', require('./routes/webhooks'));
+api.use('/webhooks', require('./routes/billing').hook);
 api.use(auth);
 // Per-user (falls back to IP) limits on expensive routes. Runs after auth so req.user is set.
 const limiter = rateLimit({
@@ -62,9 +66,24 @@ const limiter = rateLimit({
   handler: (req, res) => res.status(429).json({ error: 'Too many requests; slow down and try again shortly.' }),
 });
 api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/validate', '/messages/:id/send', '/messages/approve-bulk',
-  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate'], limiter);
+  '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept',
+  '/events/:id/discover', '/events/:id/turn', '/events/:id/import', '/events/:id/prospects/:leadId/pitch', '/events/:id/pitch-bulk', '/events/:id/deals/:leadId/suggest-reply',
+  '/events/:id/prospects/:leadId/verify', '/events/:id/prospects/:leadId/find-route', '/events/:id/documents', '/marketplace/events/:id/propose', '/billing/checkout'], limiter);
+api.use('/email', require('./routes/gmail').authed);
+api.use('/marketplace', require('./routes/marketplace').authed);
+api.use('/billing', require('./routes/billing').router);
+api.use('/admin', require('./routes/admin').router);
+api.use('/orgs', require('./routes/orgs'));
+api.use('/events', require('./routes/events'));
+api.use('/events', require('./routes/pitch'));
+api.use('/events', require('./routes/deals'));
+api.use('/events', require('./routes/memory'));
+api.use('/events', require('./routes/reports').router);
+api.use(require('./routes/documents'));
+api.use('/research', require('./routes/research'));
 api.use('/dashboard', require('./routes/dashboard'));
 api.use('/leads', require('./routes/leads'));
+api.use('/discover', require('./routes/discover'));
 api.use('/campaigns', require('./routes/sequences'));
 api.use('/campaigns', require('./routes/campaigns'));
 api.use('/enrollments', require('./routes/enrollments'));
@@ -91,6 +110,8 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Listening on http://localhost:${config.port}`);
+    if (config.devMode) require('./services/research/worker').startInProcess(); // in-memory data cannot be shared with a separate worker
+    if (config.devMode && process.env.SEED_DEMO !== '0') require('./devSeed').seed(`http://127.0.0.1:${config.port}`).then((r) => console.log(`Demo data ready: ${r.events} Bangalore events (club, fest, NGO, agency) plus open-to-sponsor businesses. All fictional.`), (e) => console.warn('Demo seed failed:', e.message));
     if (config.devMode) console.warn('DEV MODE (DEV_MODE=1): using in-memory data and NO real authentication.');
     else if (!config.supabaseConfigured) console.warn('Supabase not configured: /api returns 503. Set SUPABASE_URL and SUPABASE_ANON_KEY, or DEV_MODE=1 for local dev.');
     if (!llm.isAvailable()) console.warn('No ANTHROPIC_API_KEY or GROQ_API_KEY: messages use the labeled template fallback (not AI).');

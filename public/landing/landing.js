@@ -40,7 +40,7 @@ const count = (el) => {
 if ('IntersectionObserver' in window) { const fo = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { count(e.target); fo.unobserve(e.target); } }), { threshold: 0.6 }); facts.forEach((f) => fo.observe(f)); } else facts.forEach(count);
 
 // rotating headline word
-const words = ['personal', 'compliant', 'safe', 'on-brand'];
+const words = ['back it', 'say yes', 'sponsor you', 'partner up'];
 const rot = $('#rot');
 if (!reduced) {
   let i = 0;
@@ -52,7 +52,7 @@ if (!reduced) {
 
 // animated product demo: lead -> typed draft -> safety checks -> approve -> sent (loops while visible)
 const demo = $('#demo'), typed = $('#typed');
-const TEXT = 'Hi Alex,\n\nI saw Northwind lists a Head of Growth role, so I figured onboarding is on your mind. We help small teams cut the time a new customer takes to reach their first win.\n\nWorth a 15 minute chat? If not, no worries at all.\n\nBest,\nSam';
+const TEXT = 'Hi team,\n\nYou gave free coffee to a college hackathon in 2025, so CodeSprint, a 300-person coding event on 14 Feb, may suit you. We can put your logo on the banner and give you a stall.\n\nCould you spare Rs 5,000 or coffee for the day?\n\nThanks,\nAsha';
 let stage = 0, timer = null, typing = null;
 const setStage = (n) => { stage = n; demo.dataset.stage = String(n); for (let k = 1; k <= 4; k++) demo.classList.toggle('s' + k, n >= k); };
 function typeText(done) {

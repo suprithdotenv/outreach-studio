@@ -4,8 +4,11 @@ process.env.SUPABASE_URL = '';
 process.env.SUPABASE_ANON_KEY = '';
 process.env.ANTHROPIC_API_KEY = '';
 process.env.RESEND_API_KEY = '';
+process.env.RESEND_FROM_EMAIL = 'outreach@mail.reachwise.test';
 process.env.CRON_SECRET = 'test-cron-secret';
 process.env.RATE_LIMIT_MAX = '100000';
+process.env.STORAGE_DIR = require('path').join(require('os').tmpdir(), 'reachwise-test-storage-' + process.pid);
+process.env.WORKER_MANUAL = '1'; // tests drain the research queue themselves
 const request = require('supertest');
 const app = require('../src/server');
 
@@ -36,4 +39,9 @@ async function sendMsg(lead, channel = 'linkedin') {
   if (r.status !== 200) throw new Error('send failed: ' + JSON.stringify(r.body));
   return r.body;
 }
-module.exports = { app, request, api, AUTH, mkLead, mkMsg, sendMsg, uniq };
+// Acts as another dev-mode user (X-Dev-User) to test team access and isolation.
+const as = (who, email) => { const H = { ...AUTH, 'X-Dev-User': who, ...(email ? { 'X-Dev-Email': email } : {}) }; return {
+  get: (p) => request(app).get(`/api${p}`).set(H), post: (p, b) => request(app).post(`/api${p}`).set(H).send(b || {}),
+  put: (p, b) => request(app).put(`/api${p}`).set(H).send(b || {}), patch: (p, b) => request(app).patch(`/api${p}`).set(H).send(b || {}),
+  del: (p) => request(app).delete(`/api${p}`).set(H) }; };
+module.exports = { as, app, request, api, AUTH, mkLead, mkMsg, sendMsg, uniq };

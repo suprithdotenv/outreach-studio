@@ -67,6 +67,15 @@ export async function apiFull(method, path, body) {
   }
   return { data, headers: res.headers };
 }
+// Authenticated file download (PDFs): fetches with the bearer token and saves via a temporary link.
+export async function downloadFile(path, filename) {
+  const token = await getToken(false);
+  const r = await fetch('/api' + path, { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'Download failed'); }
+  const url = URL.createObjectURL(await r.blob());
+  const link = document.createElement('a'); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 export async function api(method, path, body) { return (await apiFull(method, path, body)).data; }
 api.get = (p) => api('GET', p);
 api.post = (p, b) => api('POST', p, b === undefined ? {} : b);

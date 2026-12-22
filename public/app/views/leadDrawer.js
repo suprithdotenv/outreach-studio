@@ -16,10 +16,16 @@ export function openLeadForm(lead, onSaved) {
     body: html`<form id="lead-form" class="form-grid" novalidate>
       ${FIELDS.map(([k, label, req]) => html`<div class="field ${k === 'name' || k === 'linkedin_url' ? 'full' : ''}"><label for="lf-${k}">${label}${req ? ' *' : ''}</label>
         <input class="input" id="lf-${k}" name="${k}" ${k === 'email' ? html`type="email" autocomplete="off"` : html`type="${k === 'linkedin_url' ? 'url' : 'text'}"`} value="${lead[k] || ''}" ${req ? 'required' : ''} ${k === 'linkedin_url' ? html`placeholder="https://www.linkedin.com/in/..."` : ''}><div class="field-err" data-err="${k}" aria-live="polite"></div></div>`)}
+      ${edit ? '' : html`<div class="field full"><label class="row-wrap" for="lf-draft"><input type="checkbox" id="lf-draft" checked> Also write a LinkedIn draft for the Review Queue</label></div>
+      <div class="field full" id="lf-ctx-wrap"><label for="lf-ctx">What is the message about? (optional)</label><textarea class="input" id="lf-ctx" rows="2" maxlength="500" placeholder="e.g. Thank him for an amazing session and say I'd like to stay connected"></textarea><small class="muted">The draft uses only this and the lead details above, and stays within LinkedIn's 200-character note limit. Without an AI provider it is a labeled generic template.</small></div>`}
       <div class="full form-error hide" role="alert" id="lf-err"></div></form>`,
     footer: html`<button type="button" class="btn" data-x>Cancel</button><button type="submit" form="lead-form" class="btn btn-primary" id="lf-save">${edit ? 'Save changes' : 'Add lead'}</button>`,
   });
   const form = m.el.querySelector('#lead-form');
+  if (!edit) {
+    const draftBox = m.el.querySelector('#lf-draft'); const ctxWrap = m.el.querySelector('#lf-ctx-wrap');
+    draftBox.addEventListener('change', () => { ctxWrap.hidden = !draftBox.checked; });
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     m.el.querySelectorAll('[data-err]').forEach((x) => { x.textContent = ''; });
@@ -30,7 +36,12 @@ export function openLeadForm(lead, onSaved) {
     try {
       await busy(m.el.querySelector('#lf-save'), async () => {
         const row = edit ? await api.put('/leads/' + lead.id, body) : await api.post('/leads', body);
-        toast(edit ? 'Lead updated' : 'Lead added'); m.close(); refresh(); if (onSaved) onSaved(row);
+        toast(edit ? 'Lead updated' : 'Lead added');
+        if (!edit && m.el.querySelector('#lf-draft').checked) {
+          try { await api.post('/messages/generate', { lead_id: row.id, channel: 'linkedin', context: m.el.querySelector('#lf-ctx').value.trim() || undefined }); toast('LinkedIn draft is in the Review Queue', 'ok'); }
+          catch (x) { toast('Lead added, but the draft failed: ' + x.message, 'err'); }
+        }
+        m.close(); refresh(); if (onSaved) onSaved(row);
       }, null);
     } catch (x) { /* busy->run already toasts */ }
   });

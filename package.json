@@ -6,11 +6,15 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "DEV_MODE=1 node src/server.js",
-    "dev:local": "LINKEDIN_AUTOSEND=1 SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
+    "dev": "SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 RESEARCH_MOCK=1 GMAIL_MOCK=1 RAZORPAY_MOCK=1 node src/server.js",
+    "dev:local": "LLM_PROVIDER=claude-cli SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 node src/server.js",
+    "worker": "node scripts/worker.js",
     "seed:local": "node scripts/seed-local.js",
-    "linkedin:send": "node scripts/linkedin-send.js",
-    "test": "node --test"
+    "test:e2e": "node e2e/ui.e2e.js",
+    "start:local": "LLM_PROVIDER=claude-cli node src/server.js",
+    "test": "node --test",
+    "ml:export": "node scripts/ml/export_dataset.js",
+    "ml:train": "node scripts/ml/train_baseline.js"
   },
   "engines": {
     "node": ">=18"
