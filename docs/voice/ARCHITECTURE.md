@@ -45,7 +45,9 @@ Client to service: binary PCM16 frames; `settings{wake}`, `reply_delta{turn,text
 
 ## Known gaps from review
 - Any local program can connect to the voice socket (it can forge the Origin header); at most two at a time, no token.
-- With the wake phrase on, background talk that is loud enough still stops a reply, and is then treated as a follow-up.
+- With the wake phrase on, background talk that is loud enough still stops a reply. It is not acted on, but a
+  correction made over a reply more than 12 s after the wake phrase needs the phrase again.
+- In local-only mode the studio's own research also has no cloud provider, so it shows demo data.
 - A pause longer than the silence window before recognition finishes joins both parts; a later one starts a new turn.
 
 ## Not built

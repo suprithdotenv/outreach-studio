@@ -66,12 +66,15 @@ class Session:
     def played(self):
         """The transport reports that everything sent has been played."""
         self._speaking_until = 0.0
-        if self.state != 'speaking':
+        if self.state != 'speaking' or self._still_saying():
             return None
         # a reply that is still running tools is thinking again, not speaking
         self.state = 'thinking' if self._reply and not self._reply.done() else 'idle'
         self.awake_until = self.clock() + self.s.follow_up_s
         return self._spawn(self.emit({'type': 'state', 'state': self.state}))
+
+    def _still_saying(self):
+        return self._saying is not None and not self._saying.done()
 
     def reset_input(self):
         """Forget half-heard audio, e.g. when the microphone is muted."""
@@ -100,8 +103,9 @@ class Session:
         if not self._utterance:
             self._pre.append(frame)
             self._voiced = self._voiced + 1 if speech else 0
-            transcribing = self._unheard is not None and self._reply is not None and not self._reply.done()
-            busy = not transcribing and (self.state in ('speaking', 'thinking') or self.speaking)
+            transcribing = (self._unheard is not None and self._reply is not None and not self._reply.done()
+                            and len(self._unheard) < self.s.max_s * RATE / 2)
+            busy = not transcribing and (self.state in ('speaking', 'thinking') or self.speaking or self._still_saying())
             need = self.s.barge_ms if busy else self.s.start_ms
             if self._voiced * FRAME_MS >= need:
                 self._utterance = list(self._pre) if not busy else list(self._pre)[-int(need / FRAME_MS) - 3:]
@@ -113,14 +117,13 @@ class Session:
                     self._utterance = [self._unheard, *self._utterance]
                     self._unheard = None
                 if busy:
-                    self.awake_until = self.clock() + self.s.follow_up_s
                     await self.interrupt('speech')
                 if not self.s.wake_required or self.clock() < self.awake_until:
                     await self.set_state('listening')
             return
         self._utterance.append(frame)
         self._silent = 0 if speech else self._silent + 1
-        seconds = len(self._utterance) * FRAME / RATE
+        seconds = sum(map(len, self._utterance)) / RATE
         if self._silent * FRAME_MS >= self.s.end_ms or seconds >= self.s.max_s:
             audio = np.concatenate(self._utterance)
             self._utterance, self._voiced = [], 0
@@ -189,6 +192,9 @@ class Session:
                 matched, rest = wake(text)
                 if matched and rest:
                     text = rest
+            if self._still_saying():
+                self._saying.cancel()
+                await self.emit({'type': 'stop_audio', 'reason': 'user'})
             self.turn += 1
             await self.emit({'type': 'transcript', 'role': 'user', 'turn': self.turn, 'text': text, 'confidence': round(heard.confidence, 3), 'unsure': heard.unsure})
             await self.emit({'type': 'metric', 'name': 'stt_ms', 'value': round(stt_ms)})

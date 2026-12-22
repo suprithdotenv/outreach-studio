@@ -231,6 +231,47 @@ class Regressions(unittest.IsolatedAsyncioTestCase):
         await s.interrupt('user')
         self.assertEqual(s.state, 'listening')
 
+    async def test_background_talk_over_a_reply_is_not_run_without_the_wake_phrase(self):
+        now = [0.0]
+        brain = Brain('Answer. ', hang=True)
+        s, _ = make(Stt('Hey Reachwise, find sponsors', 'did you feed the dog'), brain, wake_required=True)
+        s.clock = lambda: now[0]
+        await speak(s)
+        await settle()
+        now[0] = 100.0
+        s.state = 'speaking'
+        await speak(s)
+        await settle()
+        self.assertEqual(brain.asked, ['find sponsors'])
+        await s.close()
+
+    async def test_repeated_pauses_cannot_grow_one_utterance_without_limit(self):
+        stt = SlowStt()
+        s, _ = make(stt, Brain(), max_s=4)
+        for _ in range(8):
+            await speak(s)
+            await settle_briefly()
+        await s.drain()
+        self.assertLess(max(stt.lengths), 16000 * 8)
+        self.assertGreater(len(stt.lengths), 1)
+
+    async def test_speech_between_two_spoken_chunks_stops_the_rest(self):
+        class SlowTts(Tts):
+            def synthesize(self, text, voice=None):
+                import time
+                time.sleep(0.1)
+                return super().synthesize(text)
+
+        s, events = make(Stt(), Brain())
+        s.tts = SlowTts()
+        s.start_say('One sentence. Two sentence. Three sentence.')
+        await asyncio.sleep(0.15)  # first chunk sent, second still being made
+        s.played()
+        for _ in range(10):
+            await s.feed(LOUD)
+        self.assertEqual(of(events, 'stop_audio')[0]['reason'], 'speech')
+        await s.close()
+
     async def test_reset_input_drops_half_heard_audio(self):
         s, _ = make(Stt(), Brain())
         for _ in range(10):
