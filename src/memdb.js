@@ -4,11 +4,23 @@ const { randomUUID } = require('crypto');
 
 const TABLES = ['profiles', 'leads', 'campaigns', 'generated_messages', 'outreach_history', 'follow_ups', 'sequence_steps', 'enrollments', 'suppressions',
   'organisations', 'org_members', 'org_invites', 'workspaces', 'events', 'companies', 'research_jobs', 'documents', 'deal_notes', 'deliverables',
-  'event_reports', 'business_profiles', 'proposals', 'email_accounts', 'payments', 'credit_ledger', 'outreach_events'];
+  'event_reports', 'business_profiles', 'proposals', 'email_accounts', 'payments', 'credit_ledger', 'outreach_events',
+  'brain_conversations', 'brain_messages', 'brain_tasks', 'brain_events', 'brain_findings', 'brain_memories', 'brain_usage'];
 const ORG_SHARED = new Set(['events', 'documents', 'deal_notes', 'deliverables', 'event_reports', 'leads', 'generated_messages']);
 const ORG_READ = new Set(['research_jobs', 'outreach_events']);
 
+let eventCursor = 0;
+// Assistant tables: the owner reads; only memories are writable with a user's token (mirrors 006_assistant.sql).
+const BRAIN_USER_WRITE = new Set(['brain_memories']);
+
 const DEFAULTS = {
+  brain_conversations: () => ({ event_id: null, title: 'New conversation', objective: {}, turn_token: null, turn_started_at: null }),
+  brain_messages: () => ({ content: [], text: '', turn_id: null }),
+  brain_tasks: () => ({ status: 'queued', params: {}, result: null, error: null, attempts: 0, lease_token: null, locked_at: null, cancel_requested_at: null }),
+  brain_events: () => ({ n: ++eventCursor, task_id: null, payload: {} }),
+  brain_findings: () => ({ task_id: null, data: {}, lead_id: null, dismissed: false }),
+  brain_memories: () => ({ source: 'said' }),
+  brain_usage: () => ({}),
   leads: () => ({ status: 'new', lead_score: 0, campaign_id: null, email: null, company: null, job_title: null, linkedin_url: null, industry: null, location: null, pipeline_stage: 'new', position: 0, source: 'manual', unsubscribed_at: null, notes: null, tags: [], org_id: null, event_id: null, company_id: null, tier: null, ask_min: null, ask_max: null, capacity_score: null, willingness_score: null, reply_score: null, expected_value: null, fit_band: null, reasons: [], routes: [], channel_best: null, route_confidence: null, portfolio_role: null, user_feedback: null, deal_stage: 'researched', deal_amount: null, deal_in_kind: null, source_ref: null, feature_snapshot: null, evidence_url: null, evidence_note: null }),
   campaigns: () => ({ industry: null, company_type: null, job_title: null, location: null, icp_description: null, offer: null, status: 'draft', send_window_start: null, send_window_end: null }),
   generated_messages: () => ({ approval_status: 'pending', campaign_id: null, subject: null, sent_at: null, issues: [], step_no: 1, enrollment_id: null, send_status: 'none', provider_message_id: null, error: null, org_id: null, event_id: null, tone: null, facts_used: [], reviewer_score: null, original_body: null, attach_doc_ids: [], example_ids: [], prompt_version: null }),
@@ -45,6 +57,15 @@ function createMemoryDb() {
 
   function uniqueViolation(table, candidate, ignoreId) {
     if (table === 'profiles') return false;
+    const clash = (keys) => store[table].some((r) => r.id !== ignoreId && keys.every((k) => r[k] === candidate[k]));
+    if (table === 'brain_messages') return clash(['conversation_id', 'seq']);
+    if (table === 'brain_findings') return clash(['conversation_id', 'key']);
+    if (table === 'brain_usage') return clash(['user_id', 'day', 'kind', 'slot']);
+    if (table === 'brain_tasks') {
+      const live = (r) => ['queued', 'running'].includes(r.status) && !r.cancel_requested_at;
+      return live(candidate) && store.brain_tasks.some((r) => r.id !== ignoreId && r.conversation_id === candidate.conversation_id && live(r));
+    }
+    if (table.startsWith('brain_')) return false;
     if (table === 'companies') return store.companies.some((r) => r.id !== ignoreId && r.name_key === candidate.name_key && (r.city_key || '') === (candidate.city_key || ''));
     if (table === 'org_members') return store.org_members.some((r) => r.id !== ignoreId && r.org_id === candidate.org_id && r.user_id === candidate.user_id);
     if (table === 'business_profiles' && store.business_profiles.some((r) => r.id !== ignoreId && r.slug === candidate.slug)) return true;
@@ -123,6 +144,7 @@ function createMemoryDb() {
     owns(r, write) {
       if (this.admin) return true;
       const me = this.userId; const t = this.table;
+      if (t.startsWith('brain_')) return r.user_id === me && (!write || BRAIN_USER_WRITE.has(t));
       if (t === 'profiles') return r.id === me;
       if (t === 'organisations') return write ? isOwner(me, r.id) : (r.owner_id === me || isMember(me, r.id));
       if (t === 'org_members') return write ? (isOwner(me, r.org_id) && r.role !== 'owner') : (r.user_id === me || isMember(me, r.org_id));
@@ -170,6 +192,7 @@ function createMemoryDb() {
             else if (table === 'organisations') okRow = row.owner_id === me;
             else if (['org_invites', 'workspaces'].includes(table)) okRow = isOwner(me, row.org_id);
             else if (['org_members', 'companies', 'payments', 'credit_ledger'].includes(table)) okRow = false;
+            else if (table.startsWith('brain_')) okRow = BRAIN_USER_WRITE.has(table) && row.user_id === me;
             else if (table === 'research_jobs') okRow = row.user_id === me && row.status === 'queued';
             else if (table === 'proposals') okRow = row.user_id === me && row.status === 'new';
             else okRow = row.user_id === me;
@@ -202,6 +225,7 @@ function createMemoryDb() {
         const ids = new Set(rows.map((r) => r.id));
         store[table] = store[table].filter((r) => !ids.has(r.id));
         if (table === 'leads') ids.forEach(cascadeLead);
+        if (table === 'brain_conversations') ['brain_messages', 'brain_tasks', 'brain_events', 'brain_findings'].forEach((t) => { store[t] = store[t].filter((r) => !ids.has(r.conversation_id)); });
         if (table === 'events') ids.forEach(cascadeEvent);
         if (table === 'organisations') ['org_members', 'org_invites', 'workspaces', 'payments', 'credit_ledger'].forEach((t) => { store[t] = store[t].filter((r) => !ids.has(r.org_id)); });
         if (table === 'enrollments') store.generated_messages.forEach((r) => { if (ids.has(r.enrollment_id)) r.enrollment_id = null; });
