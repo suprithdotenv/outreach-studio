@@ -112,7 +112,8 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
-  app.listen(config.port, () => {
+  // dev mode has no real login, so it is reachable from this computer only
+  app.listen(config.port, config.devMode ? '127.0.0.1' : undefined, () => {
     console.log(`Listening on http://localhost:${config.port}`);
     if (config.devMode) require('./services/research/worker').startInProcess(); // in-memory data cannot be shared with a separate worker
     const brainTasks = require('./brain/tasks');
