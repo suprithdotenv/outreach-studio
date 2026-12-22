@@ -30,6 +30,8 @@ const config = {
   get supabaseConfigured() { return !!(this.supabaseUrl && this.supabaseAnonKey); },
   // DEV MODE (in-memory data, no real auth) is opt-in via DEV_MODE=1, only without Supabase,
   // and never in production (NODE_ENV=production or running on Vercel).
+  // the on-device voice service; only a loopback address is accepted, so audio cannot be pointed elsewhere
+  get voiceUrl() { const u = process.env.VOICE_URL || ''; return /^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(u) ? u : null; },
   get devMode() { return process.env.DEV_MODE === '1' && !this.isProduction && !this.supabaseConfigured; },
 };
 

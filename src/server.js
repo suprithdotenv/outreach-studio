@@ -24,9 +24,10 @@ app.use((req, res, next) => {
   res.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   let supa = '';
   try { if (config.supabaseUrl) supa = ' ' + new URL(config.supabaseUrl).origin; } catch (e) { /* invalid URL: omit */ }
+  const voice = config.voiceUrl ? ' ' + config.voiceUrl : '';
   res.set('Content-Security-Policy', [
     "default-src 'self'", "script-src 'self' https://checkout.razorpay.com", "frame-src https://api.razorpay.com", "style-src 'self'", "img-src 'self' data:",
-    `connect-src 'self'${supa}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
+    `connect-src 'self'${supa}${voice}`, "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "object-src 'none'",
   ].join('; '));
   next();
 });
@@ -43,6 +44,7 @@ api.get('/config', (req, res) => res.json({
   supabaseUrl: config.supabaseUrl,
   supabaseAnonKey: config.supabaseAnonKey,
   devMode: config.devMode,
+  voiceUrl: config.voiceUrl,
   llmProvider: llm.providerName(),
 }));
 // Without Supabase config (and without explicit DEV_MODE=1 outside production) the API is unusable.
@@ -110,7 +112,8 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
-  app.listen(config.port, () => {
+  // dev mode has no real login, so it is reachable from this computer only
+  app.listen(config.port, config.devMode ? '127.0.0.1' : undefined, () => {
     console.log(`Listening on http://localhost:${config.port}`);
     if (config.devMode) require('./services/research/worker').startInProcess(); // in-memory data cannot be shared with a separate worker
     const brainTasks = require('./brain/tasks');

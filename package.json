@@ -15,7 +15,7 @@
     "test": "node --test",
     "ml:export": "node scripts/ml/export_dataset.js",
     "ml:train": "node scripts/ml/train_baseline.js",
-    "dev:assistant": "LLM_PROVIDER=claude-cli SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 SEED_DEMO=0 node src/server.js"
+    "dev:assistant": "LLM_PROVIDER=claude-cli SUPABASE_URL= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY= DEV_MODE=1 SEED_DEMO=0 VOICE_URL=ws://127.0.0.1:8791 node src/server.js"
   },
   "engines": {
     "node": ">=18"

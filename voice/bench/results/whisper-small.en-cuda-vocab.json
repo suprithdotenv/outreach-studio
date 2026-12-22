@@ -1,0 +1,1493 @@
+{
+ "engine": "whisper",
+ "model": "small.en",
+ "device": "cuda",
+ "vocab": true,
+ "overall": {
+  "wer": 4.6,
+  "terms": 91.8
+ },
+ "by_condition": {
+  "us": {
+   "wer": 2.5,
+   "terms": 96.2
+  },
+  "uk": {
+   "wer": 3.4,
+   "terms": 92.3
+  },
+  "us-fast": {
+   "wer": 11.8,
+   "terms": 84.6
+  },
+  "hi-accent": {
+   "wer": 6.7,
+   "terms": 88.5
+  },
+  "hi-accent-f": {
+   "wer": 4.2,
+   "terms": 92.3
+  },
+  "white-10db": {
+   "wer": 2.5,
+   "terms": 96.2
+  },
+  "babble-10db": {
+   "wer": 4.2,
+   "terms": 88.5
+  },
+  "espeak": {
+   "wer": 1.7,
+   "terms": 96.2
+  }
+ },
+ "latency_ms": {
+  "p50": 163,
+  "p95": 219
+ },
+ "vram_mib": 388,
+ "rss_mib": 1167,
+ "rows": [
+  {
+   "condition": "us",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon. Find companies that might sponsor it.",
+   "ms": 250.8024680000176,
+   "audio_s": 4.24,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9608931107954546
+  },
+  {
+   "condition": "us",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 189.33471299999383,
+   "audio_s": 2.4693125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9728655133928571
+  },
+  {
+   "condition": "us",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a FastAPI backend.",
+   "ms": 167.7829320000228,
+   "audio_s": 3.898625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7485904693603516
+  },
+  {
+   "condition": "us",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 199.02245100001892,
+   "audio_s": 3.28,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.8105577741350446
+  },
+  {
+   "condition": "us",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 218.88443099999222,
+   "audio_s": 3.002625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9532063802083334
+  },
+  {
+   "condition": "us",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 162.5831129999824,
+   "audio_s": 2.554625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9825962611607143
+  },
+  {
+   "condition": "us",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 140.99168299998155,
+   "audio_s": 2.576,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9706217447916666
+  },
+  {
+   "condition": "us",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 135.53919499997846,
+   "audio_s": 2.128,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.97734375
+  },
+  {
+   "condition": "us",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 179.13154499996153,
+   "audio_s": 3.834625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7928352002744322
+  },
+  {
+   "condition": "us",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "Does Supabase or Appwrite sponsor hackathons?",
+   "ms": 188.3260660000019,
+   "audio_s": 3.066625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6568810145060221
+  },
+  {
+   "condition": "us",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 218.5832960000198,
+   "audio_s": 3.4933125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8347749710083008
+  },
+  {
+   "condition": "us",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 193.45672099996136,
+   "audio_s": 3.450625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.751529269748264
+  },
+  {
+   "condition": "us",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 158.34451199998512,
+   "audio_s": 2.938625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9611467633928571
+  },
+  {
+   "condition": "us",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop! I want Hasura and Koramangala instead.",
+   "ms": 188.85768500001632,
+   "audio_s": 3.728,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8681411743164062
+  },
+  {
+   "condition": "us",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 169.0847700000404,
+   "audio_s": 3.578625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7744737863540649
+  },
+  {
+   "condition": "us",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 187.21018900004083,
+   "audio_s": 2.4693125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.97076416015625
+  },
+  {
+   "condition": "uk",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon, find companies that might sponsor it.",
+   "ms": 182.54594699999416,
+   "audio_s": 4.9653125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9448686079545454
+  },
+  {
+   "condition": "uk",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 156.69787100000576,
+   "audio_s": 3.1093125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9635184151785714
+  },
+  {
+   "condition": "uk",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a faster PI backend.",
+   "ms": 152.3919510000269,
+   "audio_s": 4.538625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "FastAPI"
+   ],
+   "conf": 0.8086361355251737
+  },
+  {
+   "condition": "uk",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 150.1934080000069,
+   "audio_s": 3.92,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.8034602573939732
+  },
+  {
+   "condition": "uk",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 188.89786199997616,
+   "audio_s": 3.6213125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9150842737268517
+  },
+  {
+   "condition": "uk",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 158.02841099997522,
+   "audio_s": 2.9813125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9801897321428571
+  },
+  {
+   "condition": "uk",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 156.95439400002442,
+   "audio_s": 3.1733125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9619140625
+  },
+  {
+   "condition": "uk",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 130.54233400004023,
+   "audio_s": 2.704,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.96328125
+  },
+  {
+   "condition": "uk",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 152.71338399998058,
+   "audio_s": 4.666625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7234395345052084
+  },
+  {
+   "condition": "uk",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "Does Supabase or Appwrite sponsor hackathons?",
+   "ms": 145.78503600000658,
+   "audio_s": 3.642625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.5857334931691488
+  },
+  {
+   "condition": "uk",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 139.70744600004537,
+   "audio_s": 4.176,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8036346435546875
+  },
+  {
+   "condition": "uk",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 138.1381939999642,
+   "audio_s": 3.8773125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7211235894097223
+  },
+  {
+   "condition": "uk",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 142.5056429999927,
+   "audio_s": 3.6853125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9427315848214286
+  },
+  {
+   "condition": "uk",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop! I want Hasura in Koramangala instead.",
+   "ms": 160.05608599999732,
+   "audio_s": 4.304,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8881301879882812
+  },
+  {
+   "condition": "uk",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 166.86403900001778,
+   "audio_s": 4.154625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7241611480712891
+  },
+  {
+   "condition": "uk",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 159.75428199999442,
+   "audio_s": 3.344,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.95806884765625
+  },
+  {
+   "condition": "us-fast",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon. Find companies that might sponsor it.",
+   "ms": 158.04597099997864,
+   "audio_s": 3.386625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9735884232954546
+  },
+  {
+   "condition": "us-fast",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "You only need cloud credits, not money.",
+   "ms": 212.00818299996627,
+   "audio_s": 2.192,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9386858258928571
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Or stack as PostgreSQL with a FastAPI backend.",
+   "ms": 166.06319399994618,
+   "audio_s": 3.322625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.4673442840576172
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 137.00428299995338,
+   "audio_s": 2.704,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.7846112932477679
+  },
+  {
+   "condition": "us-fast",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 145.04534200000307,
+   "audio_s": 2.704,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9575918692129629
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for the product?",
+   "ms": 137.59339500001033,
+   "audio_s": 2.2133125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.8862653459821429
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 130.767708999997,
+   "audio_s": 2.0853125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.7806599934895834
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 126.01177999999891,
+   "audio_s": 1.8933125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.96806640625
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 166.42008899998473,
+   "audio_s": 3.344,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.761068273473669
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "The Subabase or Appwrite Sponsor hackathons.",
+   "ms": 163.56625299999905,
+   "audio_s": 2.682625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "Supabase"
+   ],
+   "conf": 0.5266775687535604
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 142.91796000003387,
+   "audio_s": 2.938625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7932844161987305
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 152.05910899999253,
+   "audio_s": 2.810625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8096872965494791
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 147.61382500000764,
+   "audio_s": 2.512,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9155970982142857
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop. I want Hasura and Koramangala instead.",
+   "ms": 166.79951099996515,
+   "audio_s": 3.002625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6528795957565308
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Zendurang are closer than Koramangalatar venue.",
+   "ms": 168.90046500003564,
+   "audio_s": 2.746625,
+   "terms": 2,
+   "found": 0,
+   "missed": [
+    "Indiranagar",
+    "Koramangala"
+   ],
+   "conf": 0.7830503463745117
+  },
+  {
+   "condition": "us-fast",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 157.58813000002192,
+   "audio_s": 2.256,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.97998046875
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon. Find companies that might sponsor it.",
+   "ms": 152.8749249999919,
+   "audio_s": 4.752,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9734108664772727
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 138.23557799997843,
+   "audio_s": 3.024,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.953125
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a faster PI backend.",
+   "ms": 176.23135199994522,
+   "audio_s": 4.4533125,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "FastAPI"
+   ],
+   "conf": 0.7777235243055556
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for our VR companies in Bengaluru.",
+   "ms": 152.2789800000055,
+   "audio_s": 3.706625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.88427734375
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 141.94094700002324,
+   "audio_s": 3.472,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9445167824074076
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 142.08055699998567,
+   "audio_s": 2.9813125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.97412109375
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 133.1916940000042,
+   "audio_s": 2.768,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.952392578125
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 125.3321249999999,
+   "audio_s": 2.448,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.973828125
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 151.74394699999993,
+   "audio_s": 4.5173125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7712453206380209
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "This is Superbase or Appwrite Sponsor Hackathon.",
+   "ms": 161.1627290000115,
+   "audio_s": 3.536,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "Supabase"
+   ],
+   "conf": 0.4377271362713405
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 163.61520199995994,
+   "audio_s": 3.9413125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8675613403320312
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 140.63931300000831,
+   "audio_s": 3.7493125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7410261366102432
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 131.09510300000693,
+   "audio_s": 3.408,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9176199776785714
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop! I want Hasura in Koramangala instead.",
+   "ms": 159.79785900003662,
+   "audio_s": 4.176,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8696746826171875
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 149.975650999977,
+   "audio_s": 4.0693125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8484687805175781
+  },
+  {
+   "condition": "hi-accent",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 151.85009399999672,
+   "audio_s": 3.194625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9654541015625
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon, find companies that might sponsor it.",
+   "ms": 163.76034000001027,
+   "audio_s": 4.858625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9400967684659091
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 149.26080099996852,
+   "audio_s": 3.024,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9629603794642857
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a faster PI backend.",
+   "ms": 162.7917440000033,
+   "audio_s": 4.7093125,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "FastAPI"
+   ],
+   "conf": 0.8295966254340278
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 142.98179700000446,
+   "audio_s": 3.8773125,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.8091294424874442
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 173.52001000000428,
+   "audio_s": 3.6,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9349681712962963
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 147.466430999998,
+   "audio_s": 3.066625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.970703125
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 147.46459600002026,
+   "audio_s": 2.9813125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9707438151041666
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 122.8056080000215,
+   "audio_s": 2.5333125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.97978515625
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 153.98905600000035,
+   "audio_s": 4.602625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7645060221354166
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "The Supabase or Appwrite Sponsor Hackathons.",
+   "ms": 138.73304800000597,
+   "audio_s": 3.664,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.4559311336941189
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 136.76425199997766,
+   "audio_s": 4.026625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8764171600341797
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 147.9711160000079,
+   "audio_s": 3.770625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7102169460720485
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 133.52139699998133,
+   "audio_s": 3.450625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9231305803571429
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait stop, I want Hasura in Koramangala instead.",
+   "ms": 155.39332299999842,
+   "audio_s": 4.3253125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8030319213867188
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 148.21062499999016,
+   "audio_s": 4.218625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8199243545532227
+  },
+  {
+   "condition": "hi-accent-f",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 151.59191399999372,
+   "audio_s": 3.3013125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.96331787109375
+  },
+  {
+   "condition": "white-10db",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon. Find companies that might sponsor it.",
+   "ms": 172.88438200000655,
+   "audio_s": 4.24,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9702592329545454
+  },
+  {
+   "condition": "white-10db",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 135.6522410000025,
+   "audio_s": 2.4693125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9596819196428571
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a FastAPI backend.",
+   "ms": 147.83383400003913,
+   "audio_s": 3.898625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6897254064679146
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 165.14805700001034,
+   "audio_s": 3.28,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.7940761021205357
+  },
+  {
+   "condition": "white-10db",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 225.40859299999738,
+   "audio_s": 3.002625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9339102285879631
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 216.90836999999874,
+   "audio_s": 2.554625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9603445870535714
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 162.75422500001469,
+   "audio_s": 2.576,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9521077473958334
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 151.77762199999734,
+   "audio_s": 2.128,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.94033203125
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 200.3077529999473,
+   "audio_s": 3.834625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7486089070638021
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "Does Supabase or Appwrite sponsor hackathons?",
+   "ms": 218.994366000004,
+   "audio_s": 3.066625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.5549084080590142
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 205.63484899997775,
+   "audio_s": 3.4933125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7736482620239258
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 148.04289900001777,
+   "audio_s": 3.450625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6928914388020834
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 160.84642099997382,
+   "audio_s": 2.938625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9345703125
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop, I want Hasura and Koramangala instead.",
+   "ms": 173.65297399999235,
+   "audio_s": 3.728,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8727340698242188
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 195.9084410000287,
+   "audio_s": 3.578625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7721689939498901
+  },
+  {
+   "condition": "white-10db",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 195.60001700000385,
+   "audio_s": 2.4693125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9674072265625
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon, find companies that might sponsor it.",
+   "ms": 174.14921200003164,
+   "audio_s": 4.0053125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9424493963068182
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 163.35764500001915,
+   "audio_s": 2.5973125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9192243303571429
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a faster PI backend.",
+   "ms": 177.55680099998017,
+   "audio_s": 3.642625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "FastAPI"
+   ],
+   "conf": 0.7948451571994357
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 210.17760199998747,
+   "audio_s": 3.066625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.7718298775809151
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 177.8064129999848,
+   "audio_s": 3.0453125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9113136574074076
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 140.54584500001965,
+   "audio_s": 2.5973125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9210379464285714
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 161.29558599999427,
+   "audio_s": 2.5973125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.8595784505208334
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 165.26499400004013,
+   "audio_s": 2.170625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.91865234375
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 182.26356799993937,
+   "audio_s": 3.834625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7332356770833334
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "Does Superbase or Appwrite sponsor hackathons?",
+   "ms": 165.96994999997605,
+   "audio_s": 3.002625,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "Supabase"
+   ],
+   "conf": 0.6993460125393338
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 172.4901759999966,
+   "audio_s": 3.28,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7496986389160156
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 172.05201699994177,
+   "audio_s": 3.322625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6991644965277777
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 160.24292100007642,
+   "audio_s": 2.8533125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.92138671875
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop, I want Hasura in Koramangala instead.",
+   "ms": 179.31088000000273,
+   "audio_s": 3.6213125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8584518432617188
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 177.15087199997015,
+   "audio_s": 3.408,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7602481842041016
+  },
+  {
+   "condition": "babble-10db",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 162.29109699997935,
+   "audio_s": 2.746625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.93182373046875
+  },
+  {
+   "condition": "espeak",
+   "ref": "I am organizing a hackathon, find companies that might sponsor it.",
+   "hyp": "I am organizing a hackathon, find companies that might sponsor it.",
+   "ms": 196.32696799999394,
+   "audio_s": 4.5283125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9428488991477273
+  },
+  {
+   "condition": "espeak",
+   "ref": "We only need cloud credits, not money.",
+   "hyp": "We only need cloud credits, not money.",
+   "ms": 161.50952600003166,
+   "audio_s": 3.2273125,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9498465401785714
+  },
+  {
+   "condition": "espeak",
+   "ref": "Our stack is PostgreSQL with a FastAPI backend.",
+   "hyp": "Our stack is PostgreSQL with a FastAPI backend.",
+   "ms": 244.21945799997502,
+   "audio_s": 4.054125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7034568786621094
+  },
+  {
+   "condition": "espeak",
+   "ref": "Look for AR/VR companies in Bengaluru.",
+   "hyp": "Look for AR, VR companies in Bengaluru.",
+   "ms": 196.23917000001256,
+   "audio_s": 3.4404375,
+   "terms": 2,
+   "found": 1,
+   "missed": [
+    "AR/VR"
+   ],
+   "conf": 0.7462471553257534
+  },
+  {
+   "condition": "espeak",
+   "ref": "It is a B2B SaaS product for small teams.",
+   "hyp": "It is a B2B SaaS product for small teams.",
+   "ms": 254.7800060000327,
+   "audio_s": 3.48475,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.9099301938657407
+  },
+  {
+   "condition": "espeak",
+   "ref": "Who is the ICP for this product?",
+   "hyp": "Who is the ICP for this product?",
+   "ms": 167.26384499997948,
+   "audio_s": 2.7181875,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.8558523995535714
+  },
+  {
+   "condition": "espeak",
+   "ref": "Add that contact to the CRM.",
+   "hyp": "Add that contact to the CRM.",
+   "ms": 243.3545530000174,
+   "audio_s": 2.4325625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9368896484375
+  },
+  {
+   "condition": "espeak",
+   "ref": "Find the person on LinkedIn.",
+   "hyp": "Find the person on LinkedIn.",
+   "ms": 175.37512500007324,
+   "audio_s": 2.5306875,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.8833984375
+  },
+  {
+   "condition": "espeak",
+   "ref": "Check whether Razorpay or Zerodha runs a student programme.",
+   "hyp": "Check whether Razorpay or Zerodha runs a student program.",
+   "ms": 237.64046500002678,
+   "audio_s": 4.2179375,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7922099850795887
+  },
+  {
+   "condition": "espeak",
+   "ref": "Does Supabase or Appwrite sponsor hackathons?",
+   "hyp": "Does Supabase or Appwrite sponsor hackathons?",
+   "ms": 194.11402799994448,
+   "audio_s": 3.5115,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.6234503322177464
+  },
+  {
+   "condition": "espeak",
+   "ref": "Compare Devfolio and Unstop for listing the event.",
+   "hyp": "Compare Devfolio and Unstop for listing the event.",
+   "ms": 200.06211999998413,
+   "audio_s": 3.897625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.8139486536383629
+  },
+  {
+   "condition": "espeak",
+   "ref": "Ask DigitalOcean and ElevenLabs for credits.",
+   "hyp": "Ask DigitalOcean and ElevenLabs for credits.",
+   "ms": 186.3576399999829,
+   "audio_s": 3.710875,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.834347195095486
+  },
+  {
+   "condition": "espeak",
+   "ref": "Prepare messages for the five best companies.",
+   "hyp": "Prepare messages for the five best companies.",
+   "ms": 214.44194200000766,
+   "audio_s": 3.2870625,
+   "terms": 1,
+   "found": 1,
+   "missed": [],
+   "conf": 0.9056919642857143
+  },
+  {
+   "condition": "espeak",
+   "ref": "Wait, stop, I want Hasura in Koramangala instead.",
+   "hyp": "Wait, stop, I want Hasura in Koramangala instead.",
+   "ms": 202.85585199997058,
+   "audio_s": 4.1605,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7011406421661377
+  },
+  {
+   "condition": "espeak",
+   "ref": "Is Indiranagar closer than Koramangala to our venue?",
+   "hyp": "Is Indiranagar closer than Koramangala to our venue?",
+   "ms": 180.97662100001344,
+   "audio_s": 3.5838125,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.7295675277709961
+  },
+  {
+   "condition": "espeak",
+   "ref": "Do not send anything until I approve it.",
+   "hyp": "Do not send anything until I approve it.",
+   "ms": 163.96367800007283,
+   "audio_s": 2.890625,
+   "terms": 2,
+   "found": 2,
+   "missed": [],
+   "conf": 0.93267822265625
+  }
+ ]
+}

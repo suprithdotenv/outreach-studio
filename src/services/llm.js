@@ -18,7 +18,8 @@ const setClient = (c) => { client = c; }; // tests inject a fake
 // Provider order: Anthropic, then Groq, then labeled template fallback.
 // LLM_PROVIDER=claude-cli uses the local `claude` CLI (your own Claude Code login) when no API key is set. Local use only.
 const cliOk = () => process.env.LLM_PROVIDER === 'claude-cli' && !config.isProduction;
-const providerName = () => (config.anthropicKey ? 'anthropic' : config.groqKey ? 'groq' : cliOk() ? 'claude-cli' : 'template');
+// local-only mode: no draft or review text goes to a cloud provider, even if a key is set
+const providerName = () => (process.env.LLM_PROVIDER === 'ollama' ? 'template' : config.anthropicKey ? 'anthropic' : config.groqKey ? 'groq' : cliOk() ? 'claude-cli' : 'template');
 const isAvailable = () => providerName() !== 'template';
 
 async function askGroq(system, user, maxTokens) {

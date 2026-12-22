@@ -4,6 +4,7 @@ import { $, h, icon, uuid, sentenceCase, hostOf } from './dom.js';
 import { openStream, readSSE, watchTask } from './stream.js';
 import { canListen, canSpeak, listen, createSpeaker } from './voice.js';
 import { createOrb } from './orb.js';
+import { createLocalVoice } from './local-voice.js';
 import { createFindings } from './findings.js';
 import { createDrafts } from './drafts.js';
 import { wireDialogs, openDialog, createHistory, createMemory, createImport } from './drawers.js';
@@ -37,7 +38,8 @@ const state = {
 };
 
 const orb = createOrb($('orb-canvas'));
-const speaker = createSpeaker({ onChange: (on) => { update(); if (!on) resumeHandsFree(); }, onPulse: () => orb.pulse() });
+let local = null; // the on-device voice service, when this server is configured for it
+let speaker = createSpeaker({ onChange: (on) => { update(); if (!on) resumeHandsFree(); }, onPulse: () => orb.pulse() });
 const findings = createFindings($('findings'), {
   draft: (f) => { if ($('sheet').open) $('sheet').close(); submit(`Draft an outreach email to ${f.name}.`); },
   dismiss: async (f) => { try { await api.post(`/brain/findings/${f.id}/dismiss`); findings.dismiss(f.id); } catch (e) { banner('dismiss', e.message); } },
@@ -69,7 +71,7 @@ function placeBanners() {
 }
 function unbanner(key) { const n = banners.get(key); if (n) { n.remove(); banners.delete(key); } }
 function announce(text) { $('announce').textContent = text; }
-const speaksFor = (voice) => canSpeak && (state.speakMode === 'always' || (state.speakMode === 'talk' && voice));
+const speaksFor = (voice) => (local ? local.active : canSpeak) && (state.speakMode === 'always' || (state.speakMode === 'talk' && voice));
 
 // ---------- derived UI state ----------
 const researching = () => state.task && (state.task.status === 'queued' || state.task.status === 'running');
@@ -77,24 +79,32 @@ function voiceState() {
   if (!navigator.onLine) return ['offline', 'Offline. Your draft is kept.'];
   if (state.starting) return ['idle', 'Starting'];
   if (state.connected === false) return ['error', 'Not connected'];
+  if (local && local.active) {
+    if (local.speaking || local.state === 'speaking') return ['speaking', 'Speaking. Just talk to interrupt.'];
+    if (state.turn || local.state === 'thinking') return ['thinking', 'Thinking.'];
+    if (local.state === 'listening') return ['listening', 'Listening.'];
+    return ['idle', local.wake ? 'Say “Hey Reachwise”' : 'Go ahead, I\'m listening.'];
+  }
   if (state.recPhase === 'requesting') return ['requesting', 'Asking for the microphone'];
   if (state.recPhase === 'listening') return ['listening', 'Listening. Tap to finish.'];
   if (speaker.speaking) return ['speaking', 'Speaking. Tap to interrupt.'];
   if (state.turn) return ['thinking', 'Thinking. Tap to interrupt.'];
   if (state.micError) return ['error', state.micError];
-  return ['idle', canListen ? 'Tap to talk' : 'Voice input is not supported in this browser. Type instead.'];
+  return ['idle', local ? 'Tap to start talking. Audio stays on this computer.' : canListen ? 'Tap to talk' : 'Voice input is not supported in this browser. Type instead.'];
 }
 function update() {
   const [name, label] = voiceState();
   orb.set(name);
   $('orb-wrap').dataset.state = name;
+  if (local && local.active && (state.connected === false || !navigator.onLine)) queueMicrotask(() => local.stop()); // no open mic while nothing can answer
+  stage.classList.toggle('live', !!(local && local.active)); // a spoken conversation puts the orb centre stage
   const short = compact.matches ? label.split('. ')[0] : label;
   if ($('state-label').textContent !== short) $('state-label').textContent = short;
-  const listening = !!state.recPhase;
+  const listening = !!state.recPhase || !!(local && local.active);
   const disabled = state.connected === false;
   input.disabled = disabled;
   $('send').disabled = disabled || state.starting || !input.value.trim();
-  $('mic').disabled = disabled || !canListen;
+  $('mic').disabled = disabled || !(local || canListen);
   $('mic').setAttribute('aria-pressed', String(listening));
   $('mic').setAttribute('aria-label', listening ? 'Stop listening' : 'Talk');
   $('orb').setAttribute('aria-label', listening ? 'Stop listening' : state.turn || speaker.speaking ? 'Interrupt and talk' : 'Talk');
@@ -331,6 +341,8 @@ async function submit(text, { voice = false } = {}) {
   state.turn = turn;
   const reply = addMessage('assistant', '');
   reply.li.classList.add('pending');
+  // spoken turns are heard, not read: their text stays in the transcript until it is asked for
+  for (const m of [user, reply]) m.li.classList.toggle('spoken', turn.speak && state.lastVoice);
   follow(true);
   update();
 
@@ -495,9 +507,44 @@ function resumeHandsFree() {
   }, 350);
 }
 
+function useLocalVoice(url) {
+  local = createLocalVoice({
+    url,
+    onChange: update,
+    onLevel: (v) => orb.level(v),
+    onPartial: () => {}, // no live captions: the orb shows that it is listening
+    onTranscript: (text) => { orb.pulse(); return submit(text, { voice: true }); },
+    onBargeIn: () => { if (state.turn) state.turn.speak = false; interrupt(); },
+    onWake: () => announce('Reachwise is listening'),
+    onError: (message) => {
+      transcript.querySelectorAll('.msg.spoken').forEach((n) => n.classList.remove('spoken')); // never heard: show it
+      banner('mic', message); update();
+    },
+  });
+  speaker = local;
+  // the browser's hands-free loop and its cloud notice do not apply
+  for (const id of ['handsfree', 'menu-handsfree']) $(id).hidden = true;
+  const hint = document.querySelector('.toggles .hint');
+  if (hint) hint.textContent = 'Tap to start a conversation. Esc ends it.';
+  for (const b of [$('wake-mode'), $('menu-wake')]) {
+    b.hidden = false;
+    b.addEventListener('click', () => {
+      local.setWake(!local.wake);
+      for (const t of [$('wake-mode'), $('menu-wake')]) { t.setAttribute('aria-pressed', String(local.wake)); t.textContent = `Wake phrase: ${local.wake ? 'on' : 'off'}`; }
+      update();
+    });
+  }
+}
+
 // The orb and mic button: finish listening, or interrupt whatever is happening and listen.
 function talk() {
   speaker.unlock();
+  if (local) {
+    if (!local.active) { state.micError = ''; unbanner('mic'); local.start(); }
+    else if (state.turn || local.speaking) interrupt();
+    else local.stop();
+    return;
+  }
   if (state.rec) { if (state.handsFree) setHandsFree(false); else state.rec.stop(); return; }
   if (state.turn || speaker.speaking) interrupt();
   if (!canListen) { input.focus(); return; }
@@ -669,23 +716,32 @@ function wire() {
   for (const b of [$('speak-mode'), $('menu-speak-mode')]) { b.hidden = !canSpeak; b.addEventListener('click', () => setSpeakMode(modes[(modes.indexOf(state.speakMode) + 1) % modes.length])); }
   setSpeakMode(state.speakMode);
 
+  for (const toggle of [$('transcript-toggle'), $('menu-transcript')]) {
+    toggle.addEventListener('click', () => {
+      const on = !stage.classList.contains('show-transcript');
+      stage.classList.toggle('show-transcript', on);
+      for (const t of [$('transcript-toggle'), $('menu-transcript')]) { t.setAttribute('aria-pressed', String(on)); t.textContent = on ? 'Hide transcript' : 'Show transcript'; }
+    });
+  }
+
   $('examples').replaceChildren(...EXAMPLES.map((text) => h('button', { type: 'button', class: 'example', text, onclick: () => { setInput(text); input.focus(); } })));
 
   let spaceHeld = false;
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (document.querySelector('dialog[open]')) return;
-      setHandsFree(false); cancelListening(); clearPending(true); interrupt();
+      setHandsFree(false); cancelListening(); clearPending(true); interrupt(); if (local) local.stop();
     } else if (e.code === 'Space' && (document.activeElement === document.body || !document.activeElement) && !document.querySelector('dialog[open]')) {
       e.preventDefault();
-      if (!e.repeat && !state.rec && canListen) { spaceHeld = true; talk(); }
+      if (!e.repeat && !state.rec && canListen && !local) { spaceHeld = true; talk(); }
     }
   });
   document.addEventListener('keyup', (e) => { if (e.code === 'Space' && spaceHeld) { spaceHeld = false; if (state.rec) state.rec.stop(); } });
+  // the local conversation keeps running in a background tab: the person turned it on and it never leaves this computer
   document.addEventListener('visibilitychange', () => { if (document.hidden) { setHandsFree(false); cancelListening(); } else syncConversation(); });
   window.addEventListener('offline', () => { banner('net', 'You are offline. Anything you type is kept.'); update(); });
   window.addEventListener('online', () => { unbanner('net'); if (state.connected !== true) checkStatus(); if (researching()) watch(); update(); });
-  window.addEventListener('pagehide', () => { speaker.cancel(); });
+  window.addEventListener('pagehide', () => { speaker.cancel(); if (local) local.stop(); });
 }
 
 async function boot() {
@@ -695,6 +751,7 @@ async function boot() {
   const config = await getConfig();
   if (config.devMode && !localStorage.getItem('devToken')) localStorage.setItem('devToken', 'dev');
   if (!(await currentUser())) { toLogin(); return; }
+  if (config.voiceUrl) useLocalVoice(config.voiceUrl);
   await checkStatus();
   const saved = localStorage.getItem(CONVERSATION_KEY);
   if (saved) await openConversation(saved);
