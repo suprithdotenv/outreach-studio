@@ -10,7 +10,13 @@ const { spawn } = require('child_process');
 const config = require('../config');
 
 const MODEL = () => process.env.BRAIN_MODEL || 'claude-opus-5-6';
-const provider = () => (config.anthropicKey ? 'anthropic' : process.env.LLM_PROVIDER === 'claude-cli' && !config.isProduction ? 'claude-cli' : null);
+const OLLAMA_URL = () => process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
+const OLLAMA_MODEL = () => process.env.OLLAMA_MODEL || 'qwen3.5:4b';
+const cloudProvider = () => (config.anthropicKey ? 'anthropic' : process.env.LLM_PROVIDER === 'claude-cli' && !config.isProduction ? 'claude-cli' : null);
+// 'ollama' keeps conversation on this machine and is only used when asked for.
+const provider = () => (process.env.LLM_PROVIDER === 'ollama' ? 'ollama' : cloudProvider());
+// Research needs web search, which a local model does not have. It uses a cloud provider only when one is named.
+const researchProvider = () => (provider() !== 'ollama' ? provider() : ['anthropic', 'claude-cli'].includes(process.env.BRAIN_RESEARCH_PROVIDER) ? process.env.BRAIN_RESEARCH_PROVIDER : null);
 
 let client = null;
 const anthropic = () => {
@@ -165,6 +171,48 @@ async function converseApi({ system, history, state, tools, runTool, onText, sig
   return text.trim();
 }
 
+// ---------- Ollama (local) ----------
+async function ollamaChat(body, signal, onChunk) {
+  const res = await fetch(`${OLLAMA_URL()}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: OLLAMA_MODEL(), think: false, keep_alive: '30m', options: { num_ctx: 8192, temperature: 0.3 }, ...body }), signal });
+  if (!res.ok) throw new Error(`The local model is not available (Ollama ${res.status})`);
+  let buf = '';
+  const decoder = new TextDecoder();
+  for await (const part of res.body) {
+    buf += decoder.decode(part, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      const data = JSON.parse(line);
+      if (data.error) throw new Error(`The local model failed: ${String(data.error).slice(0, 160)}`);
+      onChunk(data.message || {});
+    }
+  }
+}
+
+// A small model is slow to write tool calls, so it is asked to speak first; otherwise the person waits in silence.
+const SPOKEN = '\n\nYour words are spoken aloud. Always begin with one short sentence to the person BEFORE calling any tool. Keep the whole reply to two or three short sentences, with no lists.';
+
+async function converseOllama({ system, history, state, tools, runTool, onText, signal }) {
+  const messages = [{ role: 'system', content: system + SPOKEN }, ...history.map((m, i) => ({ role: m.role, content: i === history.length - 1 ? `${m.content}\n\n<current_state>\n${state}\n</current_state>` : m.content }))];
+  const defs = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+  let text = '';
+  for (let step = 0; step < 4; step++) {
+    let said = ''; const calls = [];
+    await ollamaChat({ messages, tools: defs, stream: true }, signal, (m) => {
+      if (m.content && (said || m.content.trim())) {
+        const chunk = !said && text ? nextBlock(text, m.content) : m.content;
+        said += m.content; text += chunk; onText(chunk);
+      }
+      if (m.tool_calls) calls.push(...m.tool_calls);
+    });
+    if (!calls.length) break;
+    messages.push({ role: 'assistant', content: said, tool_calls: calls });
+    for (const c of calls.slice(0, 6)) messages.push({ role: 'tool', tool_name: c.function.name, content: JSON.stringify(await runTool(c.function.name, c.function.arguments || {})) });
+  }
+  return text.trim();
+}
+
 async function researchCli({ system, prompt, commands, signal, emit, timeoutMs }) {
   const sys = `${system}\n\n# Reporting\nReport through single lines of the form @@name {json} at the start of a line, no code fence. Write them as soon as you have the information, not all at the end; you may write other short notes between tool calls, which are ignored.\n${toolDocs(commands)}`;
   const filter = lineFilter(() => {}, (name, input) => emit(name, input));
@@ -211,7 +259,9 @@ async function researchApi({ system, prompt, commands, signal, emit, maxSteps = 
 // One-shot JSON answer, used for the "does this passage support this claim" check.
 async function judge(system, user, { signal } = {}) {
   let text = '';
-  if (provider() === 'claude-cli') await cli({ system, prompt: user, webTools: false, effort: 'low', signal, onText: (t) => { text += t; }, timeoutMs: 60000 });
+  const use = researchProvider() || provider();
+  if (use === 'ollama') await ollamaChat({ messages: [{ role: 'system', content: system }, { role: 'user', content: user }], stream: true, format: 'json' }, signal, (m) => { text += m.content || ''; });
+  else if (use === 'claude-cli') await cli({ system, prompt: user, webTools: false, effort: 'low', signal, onText: (t) => { text += t; }, timeoutMs: 60000 });
   else {
     const res = await anthropic().beta.messages.stream({ ...base('low'), max_tokens: 2000, system, messages: [{ role: 'user', content: user }] }, { signal }).finalMessage();
     text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
@@ -220,7 +270,11 @@ async function judge(system, user, { signal } = {}) {
   return m ? JSON.parse(m[0]) : null;
 }
 
-const converse = (o) => (provider() === 'claude-cli' ? converseCli(o) : converseApi(o));
-const research = (o) => (provider() === 'claude-cli' ? researchCli(o) : researchApi(o));
+const converse = (o) => ({ ollama: converseOllama, 'claude-cli': converseCli, anthropic: converseApi }[provider()] || converseApi)(o);
+const research = async (o) => {
+  const use = researchProvider();
+  if (!use && provider() === 'ollama') throw new Error('Web research is off in local-only mode. Set BRAIN_RESEARCH_PROVIDER to turn it on.');
+  return use === 'claude-cli' ? researchCli(o) : researchApi(o);
+};
 
-module.exports = { provider, converse, research, judge, lineFilter, setClient, MODEL };
+module.exports = { provider, researchProvider, converse, research, judge, lineFilter, setClient, MODEL };

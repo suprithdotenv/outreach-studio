@@ -131,6 +131,7 @@ function toolRunner(req, conversation, send, userText = '') {
     },
     async start_research(i) {
       if (!conversation.objective || !conversation.objective.goal) return { error: 'call set_objective first' };
+      if (!model.researchProvider()) return { error: 'Web research is turned off because the assistant is running fully on this computer. Tell the person that plainly.' };
       const r = await tasks.enqueue(userId, conversation.id, { directions: cleanList(i.directions, 6, 120), focus: clean(i.focus, 200) });
       if (r.error) return { error: r.error };
       send('action', { label: 'Research started' });
