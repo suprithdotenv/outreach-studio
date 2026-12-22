@@ -1,0 +1,24 @@
+{
+ "positive": {
+  "activated": 47,
+  "of": 48,
+  "wrong": [
+   "hf_alpha+noise: Pay Reachwise."
+  ]
+ },
+ "negative": {
+  "activated": 0,
+  "of": 96,
+  "wrong": []
+ },
+ "other_speech": {
+  "activated": 0,
+  "of": 128
+ },
+ "barge_in_ms": {
+  "n": 12,
+  "missed": 0,
+  "p50": 221,
+  "max": 241
+ }
+}

@@ -1,0 +1,23 @@
+# Terms the recogniser should expect. One per line. "written = heard as, heard as" fixes spellings of exact matches only.
+Reachwise = reach wise
+PostgreSQL = postgres sequel, postgres q l, post gres q l, postgres ql, postgresql ql, postgresql's ql, postgres ql's
+FastAPI = fast api, fast a p i
+AR/VR = a r v r, ar vr, a r slash v r, ar slash vr
+B2B = b to b, b two b, b 2 b
+SaaS
+ICP = i c p
+CRM = c r m
+LinkedIn = linked in
+Devfolio = dev folio
+Unstop = un stop
+Razorpay = razor pay
+Supabase = supa base, super base
+Zerodha
+Hasura
+Appwrite = app write
+ElevenLabs = eleven labs
+DigitalOcean = digital ocean
+hackathon = hack a thon
+Koramangala
+Indiranagar
+Bengaluru
