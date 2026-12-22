@@ -26,7 +26,7 @@ let activeNav = 'dashboard', title = 'Dashboard', user = null;
 function drawSidebar() {
   const ob = onboarding();
   setHTML($('#sidebar'), html`<a class="brand" href="#/dashboard" aria-label="Reachwise home"><span class="brand-mark">${ic('arrow-up')}</span><span class="brand-text">Reachwise</span></a>
-    <nav class="nav" aria-label="Main">${NAV.filter((n) => !n.admin || store.isAdmin).map((n) => html`${n.group ? html`<div class="nav-label">${n.group}</div>` : ''}<a href="#/${n.id}" data-nav="${n.id}" ${n.id === activeNav ? raw('aria-current="page"') : ''} data-tip="${n.label}">${ic(n.icon)}<span class="t">${n.label}</span>${n.pill && store.counts && store.counts.pending_review ? html`<span class="pill" aria-label="${store.counts.pending_review} pending">${store.counts.pending_review}</span>` : ''}</a>`)}</nav>
+    <nav class="nav" aria-label="Main"><a href="/app/" data-tip="Assistant">${ic('sparkles')}<span class="t">Assistant</span></a>${NAV.filter((n) => !n.admin || store.isAdmin).map((n) => html`${n.group ? html`<div class="nav-label">${n.group}</div>` : ''}<a href="#/${n.id}" data-nav="${n.id}" ${n.id === activeNav ? raw('aria-current="page"') : ''} data-tip="${n.label}">${ic(n.icon)}<span class="t">${n.label}</span>${n.pill && store.counts && store.counts.pending_review ? html`<span class="pill" aria-label="${store.counts.pending_review} pending">${store.counts.pending_review}</span>` : ''}</a>`)}</nav>
     <div class="side-foot">
       ${ob.done < ob.steps.length && !(store.settings && store.settings.onboarding_done) ? html`<a class="side-card" href="#/dashboard">
         <div class="row between"><b>Setup</b><span class="muted">${ob.done}/${ob.steps.length}</span></div><div class="progress mt-2"><i data-css="--w:${ob.pct}%"></i></div></a>` : ''}
@@ -92,6 +92,7 @@ async function boot() {
 
   setCmdk({
     commands: () => [
+      { group: 'Go to', label: 'Assistant', icon: 'sparkles', keywords: 'voice talk ask', run: () => location.assign('/app/') },
       ...NAV.map((n) => ({ group: 'Go to', label: n.label, icon: n.icon, keywords: n.id, run: () => go(n.id) })),
       { group: 'Actions', label: 'Add a lead', icon: 'plus', keywords: 'new lead create', run: () => runAction('new-lead') },
       { group: 'Actions', label: 'Import leads from CSV', icon: 'upload', keywords: 'csv upload', run: () => runAction('import-csv') },

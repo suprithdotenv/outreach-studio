@@ -30,7 +30,7 @@ let step = 0; const ok = (msg) => console.log(`  ${String(++step).padStart(2)}. 
     const view = async () => (await page.locator('#view').innerText()).replace(/\s+/g, ' ');
 
     const settle = async () => { await page.waitForTimeout(500); await page.waitForFunction(() => !document.querySelector('#view .skel'), null, { timeout: 10000 }).catch(() => {}); };
-    const visit = async (hash) => { await page.goto(BASE + '/app/#/' + hash); await settle(); const t = await view(); assert.ok(!/Something went wrong/i.test(t), 'page ' + hash + ' shows an error: ' + t.slice(0, 200)); assert.ok(t.length > 30, 'page ' + hash + ' is empty'); return t; };
+    const visit = async (hash) => { await page.goto(BASE + '/app/studio.html#/' + hash); await settle(); const t = await view(); assert.ok(!/Something went wrong/i.test(t), 'page ' + hash + ' shows an error: ' + t.slice(0, 200)); assert.ok(t.length > 30, 'page ' + hash + ' is empty'); return t; };
 
     // 0. Landing page: new positioning, no stale outreach copy.
     await page.goto(BASE + '/'); const land = await page.innerText('body');
@@ -40,6 +40,11 @@ let step = 0; const ok = (msg) => console.log(`  ${String(++step).padStart(2)}. 
     for (let i = 0; i < 60; i++) { const ev = (await api('GET', '/events')).body; if (Array.isArray(ev) && ev.length >= 4 && ev.every((e) => e.prospects > 0)) break; await new Promise((r) => setTimeout(r, 300)); }
     const events = (await api('GET', '/events')).body; assert.equal(events.length, 4); assert.ok(events.every((e) => /\(Demo\)/.test(e.name))); ok('4 demo events (club, fest, NGO, agency) are seeded and labelled Demo');
     const club = events.find((e) => /CodeSprint/.test(e.name));
+
+    // 1b. Old dashboard bookmarks (/app/#/...) land in the studio with the same hash; /app/ is the assistant.
+    await page.goto(BASE + '/auth.html'); await page.waitForURL(/\/app\/$/, { timeout: 8000 });
+    await page.waitForSelector('#orb'); ok('/app/ opens the voice-first assistant');
+    await page.goto(BASE + '/app/#/queue'); await page.waitForURL(/\/app\/studio\.html#\/queue$/, { timeout: 8000 }); await settle(); ok('old /app/#/ bookmarks redirect to the studio');
 
     // 2. Every page renders.
     for (const r of ['dashboard', 'events', 'marketplace', 'discover', 'leads', 'pipeline', 'campaigns', 'queue', 'inbox', 'analytics', 'team', 'pricing', 'settings', 'admin',

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <title>Reachwise</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/app/assistant/redirect.js"></script>
+  <link rel="stylesheet" href="/css/voice.css">
+</head>
+<body>
+  <a class="skip" href="#input">Skip to message box</a>
+  <div class="app" id="app">
+    <header class="bar">
+      <a class="brand" href="/app/">Reachwise</a>
+      <nav class="bar-nav" aria-label="Main">
+        <button type="button" class="link-btn" id="open-history">History</button>
+        <button type="button" class="link-btn" id="open-memory">Memory</button>
+        <a class="link-btn" href="/app/studio.html">All my outreach</a>
+      </nav>
+      <button type="button" class="icon-btn" id="open-menu" aria-label="Menu" aria-haspopup="dialog"></button>
+    </header>
+    <div class="body">
+      <main class="stage empty" id="stage">
+        <h1 class="greeting" id="greeting">What are you trying to get done?</h1>
+        <div class="scroll" id="scroll">
+          <div class="column">
+            <div class="objective" id="objective" hidden></div>
+            <ol class="transcript" id="transcript" aria-label="Conversation"></ol>
+          </div>
+        </div>
+        <div class="dock">
+          <div class="column">
+            <button type="button" class="pill" id="findings-pill" hidden></button>
+            <div class="orb-wrap" id="orb-wrap">
+              <button type="button" class="orb" id="orb" aria-describedby="state-label" aria-label="Talk">
+                <canvas id="orb-canvas" aria-hidden="true"></canvas>
+                <span class="ring" aria-hidden="true"></span>
+              </button>
+              <p class="state" id="state-label" role="status">Starting</p>
+              <p class="research-state" id="research-label" role="status" hidden></p>
+            </div>
+            <div class="heard" id="heard" hidden></div>
+            <div class="banners" id="banners"></div>
+            <div class="activity" id="activity" hidden></div>
+            <div class="stops">
+              <button type="button" class="btn small" id="stop-reply" hidden>Stop reply</button>
+              <button type="button" class="btn small research" id="stop-research" hidden>Stop research</button>
+            </div>
+            <form class="composer" id="composer" autocomplete="off">
+              <button type="button" class="icon-btn" id="attach" aria-label="Import contacts from a CSV file"></button>
+              <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+              <label class="sr" for="input">Message</label>
+              <textarea id="input" rows="1" maxlength="2000" placeholder="Say it or type it"></textarea>
+              <button type="button" class="icon-btn" id="mic" aria-label="Talk" aria-pressed="false"></button>
+              <button type="submit" class="icon-btn send" id="send" aria-label="Send message"></button>
+            </form>
+            <div class="toggles">
+              <button type="button" class="toggle" id="handsfree" aria-pressed="false">Hands-free: off</button>
+              <button type="button" class="toggle" id="speak-mode">Spoken replies: when I talk</button>
+              <span class="hint">Hold Space to talk. Esc stops.</span>
+            </div>
+          </div>
+        </div>
+        <div class="examples" id="examples"></div>
+      </main>
+      <aside class="panel" id="panel" aria-label="Findings" hidden>
+        <h2>Findings <span id="panel-count"></span></h2>
+        <ul class="findings" id="findings"></ul>
+      </aside>
+    </div>
+  </div>
+
+  <dialog class="drawer" id="history" aria-labelledby="history-title">
+    <div class="drawer-head"><h2 id="history-title">History</h2><button type="button" class="icon-btn" data-close aria-label="Close history"></button></div>
+    <button type="button" class="btn" id="new-conversation">New conversation</button>
+    <ul class="list" id="history-list"></ul>
+  </dialog>
+  <dialog class="drawer" id="memory" aria-labelledby="memory-title">
+    <div class="drawer-head"><h2 id="memory-title">Memory</h2><button type="button" class="icon-btn" data-close aria-label="Close memory"></button></div>
+    <p class="muted">What Reachwise remembers about you. Edit or delete anything.</p>
+    <ul class="list" id="memory-list"></ul>
+    <button type="button" class="btn danger" id="forget-all" hidden>Forget everything</button>
+  </dialog>
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="drawer-head"><h2 id="sheet-title">Findings</h2><button type="button" class="icon-btn" data-close aria-label="Close findings"></button></div>
+    <div id="sheet-body"></div>
+  </dialog>
+  <dialog class="menu" id="menu" aria-label="Menu">
+    <div class="drawer-head"><h2>Menu</h2><button type="button" class="icon-btn" data-close aria-label="Close menu"></button></div>
+    <button type="button" class="menu-item" id="menu-history">History</button>
+    <button type="button" class="menu-item" id="menu-memory">Memory</button>
+    <a class="menu-item" href="/app/studio.html">All my outreach</a>
+    <button type="button" class="menu-item" id="menu-handsfree" aria-pressed="false">Hands-free: off</button>
+    <button type="button" class="menu-item" id="menu-speak-mode">Spoken replies: when I talk</button>
+  </dialog>
+  <dialog class="modal" id="import" aria-labelledby="import-title">
+    <h2 id="import-title">Import contacts</h2>
+    <div id="import-body"></div>
+  </dialog>
+
+  <div class="sr" id="announce" aria-live="polite"></div>
+  <noscript><p>Reachwise needs JavaScript enabled.</p></noscript>
+  <script src="/vendor/supabase-2.120.0.js"></script>
+  <script type="module" src="/app/assistant/main.js"></script>
+</body>
+</html>
