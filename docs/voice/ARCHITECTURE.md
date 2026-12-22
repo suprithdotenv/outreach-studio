@@ -36,7 +36,7 @@ Published figures and licences as researched on 2026-12-22; "measured" rows are 
 | Audio | never leaves the machine | never leaves the machine |
 | Conversation text | stays | sent to Anthropic |
 | Web research | **off** (no local web search). `BRAIN_RESEARCH_PROVIDER` turns it on, which sends the objective to that provider | on |
-| Drafting emails | uses the existing draft service, which still needs its own AI key | same |
+| Drafting emails | a labelled fixed template, unless `ANTHROPIC_API_KEY` or `GROQ_API_KEY` is set, in which case draft text **is sent** to that provider | the configured provider |
 
 ## Socket protocol (`ws://127.0.0.1:8791`, app origin only)
 Client to service: binary PCM16 frames; `settings{wake}`, `reply_delta{turn,text}`, `reply_end{turn}`, `say{text}`,
