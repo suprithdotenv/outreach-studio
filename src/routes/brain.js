@@ -24,12 +24,13 @@ function sse(res) {
   return (event, data) => { if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
 }
 
-router.get('/status', (req, res) => {
+router.get('/status', wrap(async (req, res) => {
   const provider = model.provider();
   const reason = !provider ? 'No AI model is connected. Set ANTHROPIC_API_KEY on the server (or LLM_PROVIDER=claude-cli for local development).'
-    : !adminDb() ? 'The server needs SUPABASE_SERVICE_ROLE_KEY to run the assistant.' : null;
+    : !adminDb() ? 'The server needs SUPABASE_SERVICE_ROLE_KEY to run the assistant.'
+      : provider === 'ollama' ? await model.localProblem() : null;
   res.json({ connected: !reason, provider, reason });
-});
+}));
 
 router.get('/conversations', wrap(async (req, res) => {
   const list = must(await req.db.from('brain_conversations').select('id,title,updated_at').eq('user_id', req.user.id).order('updated_at', { ascending: false }).limit(50));

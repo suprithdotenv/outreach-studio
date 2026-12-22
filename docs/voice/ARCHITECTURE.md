@@ -36,12 +36,17 @@ Published figures and licences as researched on 2026-12-22; "measured" rows are 
 | Audio | never leaves the machine | never leaves the machine |
 | Conversation text | stays | sent to Anthropic |
 | Web research | **off** (no local web search). `BRAIN_RESEARCH_PROVIDER` turns it on, which sends the objective to that provider | on |
-| Drafting emails | a labelled fixed template, unless `ANTHROPIC_API_KEY` or `GROQ_API_KEY` is set, in which case draft text **is sent** to that provider | the configured provider |
+| Drafting and message review | a labelled fixed template; cloud keys are ignored in this mode | the configured provider |
 
 ## Socket protocol (`ws://127.0.0.1:8791`, app origin only)
 Client to service: binary PCM16 frames; `settings{wake}`, `reply_delta{turn,text}`, `reply_end{turn}`, `say{text}`,
 `interrupt`, `played`. Service to client: `ready`, `state`, `partial`, `transcript{turn,text,confidence,unsure}`,
 `wake`, `audio{rate}` followed by a binary chunk, `stop_audio{reason}`, `metric`, `error`.
+
+## Known gaps from review
+- Any local program can connect to the voice socket (it can forge the Origin header); at most two at a time, no token.
+- With the wake phrase on, background talk that is loud enough still stops a reply, and is then treated as a follow-up.
+- A pause longer than the silence window before recognition finishes joins both parts; a later one starts a new turn.
 
 ## Not built
 Tauri/Electron shell, global shortcut, tray indicator, autostart, computer control, Google and LinkedIn account

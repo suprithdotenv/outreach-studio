@@ -15,6 +15,7 @@ from .session import Session, Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_MESSAGE = 64 * 1024
+MAX_CLIENTS = 2
 
 
 class BrowserBrain:
@@ -34,15 +35,26 @@ class BrowserBrain:
             self.queues.pop(turn, None)
 
     def push(self, turn, delta):
-        if turn in self.queues or turn == self.turn():  # deltas of an interrupted turn are dropped
+        if turn in self.queues or (turn == self.turn() and delta is not None):  # deltas of an interrupted turn are dropped
             self.queues.setdefault(turn, asyncio.Queue()).put_nowait(delta)
 
 
 class Service:
     def __init__(self, stt, tts, vad_factory, origins):
         self.stt, self.tts, self.vad_factory, self.origins = stt, tts, vad_factory, origins
+        self.stt_lock, self.clients = asyncio.Lock(), 0
 
     async def handle(self, ws):
+        # one person on one computer: a second tab is fine, a crowd of connections is not
+        if self.clients >= MAX_CLIENTS:
+            return await ws.close(1013, 'too many connections')
+        self.clients += 1
+        try:
+            await self._session(ws)
+        finally:
+            self.clients -= 1
+
+    async def _session(self, ws):
         brain = BrowserBrain()
 
         async def emit(event, audio=None):
@@ -50,37 +62,33 @@ class Service:
             if audio is not None:
                 await ws.send((np.clip(audio, -1, 1) * 32767).astype('<i2').tobytes())
 
-        session = Session(self.stt, self.tts, brain, self.vad_factory(), emit, Settings())
+        session = Session(self.stt, self.tts, brain, self.vad_factory(), emit, Settings(), stt_lock=self.stt_lock)
         brain.turn = lambda: session.turn
         await emit({'type': 'ready', 'stt': self.stt.name, 'device': self.stt.device})
-        saying = None
         try:
             async for message in ws:
                 if isinstance(message, bytes):
                     await session.feed(np.frombuffer(message[:len(message) // 2 * 2], dtype='<i2').astype(np.float32) / 32768)
                     continue
-                m = json.loads(message)
-                kind = m.get('type')
-                if kind == 'reply_delta':
-                    brain.push(m.get('turn'), str(m.get('text', ''))[:4000])
-                elif kind == 'reply_end':
-                    brain.push(m.get('turn'), None)
+                try:
+                    m = json.loads(message)
+                    kind, turn = m.get('type'), m.get('turn')
+                except (ValueError, AttributeError, RecursionError):
+                    continue  # not one of our messages
+                if kind == 'reply_delta' and isinstance(turn, int):
+                    brain.push(turn, str(m.get('text', ''))[:4000])
+                elif kind == 'reply_end' and isinstance(turn, int):
+                    brain.push(turn, None)
                 elif kind == 'interrupt':
-                    if saying:
-                        saying.cancel()
                     await session.interrupt('user')
                 elif kind == 'played':
                     session.played()
                 elif kind == 'say':
-                    if saying:
-                        saying.cancel()
-                    saying = asyncio.ensure_future(session.say(str(m.get('text', ''))[:4000]))
+                    session.start_say(str(m.get('text', ''))[:4000])
                 elif kind == 'settings':
                     session.s.wake_required = bool(m.get('wake'))
                     session.awake_until = 0
         finally:
-            if saying:
-                saying.cancel()
             await session.close()
 
     def serve(self, host, port):
@@ -100,7 +108,14 @@ def engines(args):
     if engine == 'parakeet':
         stt = recognisers.Parakeet(vocabulary=vocabulary)
     else:
-        stt = recognisers.Whisper(args.model, device=args.device, vocabulary=vocabulary)
+        try:
+            stt = recognisers.Whisper(args.model, device=args.device, vocabulary=vocabulary)
+            stt.transcribe(np.zeros(16000, dtype=np.float32))  # GPU out of memory shows up here
+        except Exception as e:
+            if args.engine != 'auto':
+                raise
+            print(f'Whisper could not start ({str(e)[:120]}); using Parakeet on the CPU', flush=True)
+            stt = recognisers.Parakeet(vocabulary=vocabulary)
     tts = Kokoro(voice=args.voice)
     stt.transcribe(np.zeros(16000, dtype=np.float32))  # load kernels before the first person speaks
     tts.synthesize('Ready.')

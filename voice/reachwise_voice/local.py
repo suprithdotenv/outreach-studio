@@ -83,11 +83,17 @@ async def main():
         if not muted:
             loop.call_soon_threadsafe(lambda x=data[:, 0].copy(): frames.full() or frames.put_nowait(x))
 
+    def forget():
+        while not frames.empty():
+            frames.get_nowait()
+        session.reset_input()
+
     def keys():
         nonlocal muted
         for line in sys.stdin:
             if line.strip() == 'm':
                 muted = not muted
+                loop.call_soon_threadsafe(forget)  # speech from before the mute must not join what comes after
                 print('[microphone muted]' if muted else '[listening]', flush=True)
 
     threading.Thread(target=keys, daemon=True).start()

@@ -3,6 +3,7 @@
 export function createLocalVoice({ url, onChange, onLevel, onPartial, onTranscript, onBargeIn, onWake, onError }) {
   let ws = null, mic = null, inCtx = null, outCtx = null, analyser = null, frame = 0;
   let next = 0, state = 'idle', wake = false, audioRate = 24000;
+  let attempt = 0, accepting = false; // stop() during a slow start() must win
   let pending = null, bound = null, typed = ''; // turn numbers from the service; text of a typed turn waiting to be spoken
   const playing = new Set();
   const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -43,30 +44,48 @@ export function createLocalVoice({ url, onChange, onLevel, onPartial, onTranscri
     const m = JSON.parse(e.data);
     if (m.type === 'state') { state = m.state; onChange(); }
     else if (m.type === 'audio') audioRate = m.rate;
-    else if (m.type === 'stop_audio') { silence(); if (m.reason === 'speech') { bound = null; onBargeIn(); } onChange(); }
+    else if (m.type === 'stop_audio') { silence(); if (m.reason === 'speech') { bound = pending = null; accepting = true; onBargeIn(); accepting = false; } onChange(); }
     else if (m.type === 'partial') onPartial(m.text);
     else if (m.type === 'wake') onWake();
     else if (m.type === 'error') onError(m.message);
     else if (m.type === 'transcript' && m.role === 'user') {
       const turn = m.turn;
+      // handing the words over stops the previous reply; that must not stop the reply to these words
+      accepting = true;
+      const done = onTranscript(m.text);
+      accepting = false;
       pending = turn;
       // if nothing was said back (a "stop" command, an error), release the service
-      Promise.resolve(onTranscript(m.text)).finally(() => { send({ type: 'reply_end', turn }); });
+      Promise.resolve(done).finally(() => { if (pending === turn) pending = null; send({ type: 'reply_end', turn }); });
     }
   }
 
   async function start() {
     if (ws) return;
     ws = {}; // claimed: a second tap while connecting does nothing
+    const mine = ++attempt;
+    // everything opened so far belongs to this attempt until it is the current one
+    let stream = null, input = null, socket = null;
+    const abandoned = () => {
+      if (mine === attempt) return false;
+      if (stream) stream.getTracks().forEach((t) => t.stop());
+      if (input) input.close().catch(() => {});
+      if (socket) socket.close();
+      return true;
+    };
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      inCtx = new AudioContext({ sampleRate: 16000 });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (abandoned()) return;
+      mic = stream;
+      input = inCtx = new AudioContext({ sampleRate: 16000 });
       outCtx = new AudioContext();
       analyser = outCtx.createAnalyser(); analyser.fftSize = 512; analyser.connect(outCtx.destination);
       await inCtx.audioWorklet.addModule('/app/assistant/mic-worklet.js');
-      const socket = new WebSocket(url);
+      if (abandoned()) return;
+      socket = new WebSocket(url);
       socket.binaryType = 'arraybuffer';
-      await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error('The local voice service is not running. Start it, then tap again.')); });
+      await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error('Could not connect to the local voice service. Check that it is running and allows this address, then tap again.')); });
+      if (abandoned()) return;
       ws = socket;
       socket.onmessage = receive;
       socket.onclose = () => { if (ws === socket) { stop(); onError('The local voice service disconnected.'); } };
@@ -78,14 +97,17 @@ export function createLocalVoice({ url, onChange, onLevel, onPartial, onTranscri
         if (!playing.size) onLevel(e.data.level);
       };
       inCtx.createMediaStreamSource(mic).connect(node);
+      for (const t of mic.getAudioTracks()) t.onended = () => { if (ws === socket) { stop(); onError('The microphone was disconnected.'); } };
       meter();
       onChange();
     } catch (e) {
+      if (abandoned()) return;
       stop();
       onError(e.name === 'NotAllowedError' ? 'Microphone is blocked. Allow it in your browser\'s site settings, or type instead.' : e.message);
     }
   }
   function stop() {
+    attempt++;
     const socket = ws; ws = null;
     if (socket && socket.close) socket.close();
     silence(); cancelAnimationFrame(frame);
@@ -115,9 +137,10 @@ export function createLocalVoice({ url, onChange, onLevel, onPartial, onTranscri
     },
     say(text) { send({ type: 'say', text }); },
     cancel() {
-      typed = '';
-      if (bound === null && !playing.size) return; // nothing to stop, and a waiting turn must not be cancelled
-      bound = null; silence(); send({ type: 'interrupt' }); onChange();
+      typed = ''; bound = null; silence();
+      if (accepting) return;
+      // always tell the service: it may be between two chunks of speech with nothing playing here
+      pending = null; send({ type: 'interrupt' }); onChange();
     },
   };
 }

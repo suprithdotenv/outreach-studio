@@ -96,6 +96,7 @@ function update() {
   const [name, label] = voiceState();
   orb.set(name);
   $('orb-wrap').dataset.state = name;
+  if (local && local.active && (state.connected === false || !navigator.onLine)) queueMicrotask(() => local.stop()); // no open mic while nothing can answer
   stage.classList.toggle('live', !!(local && local.active)); // a spoken conversation puts the orb centre stage
   const short = compact.matches ? label.split('. ')[0] : label;
   if ($('state-label').textContent !== short) $('state-label').textContent = short;
@@ -341,7 +342,7 @@ async function submit(text, { voice = false } = {}) {
   const reply = addMessage('assistant', '');
   reply.li.classList.add('pending');
   // spoken turns are heard, not read: their text stays in the transcript until it is asked for
-  for (const m of [user, reply]) m.li.classList.toggle('spoken', turn.speak);
+  for (const m of [user, reply]) m.li.classList.toggle('spoken', turn.speak && state.lastVoice);
   follow(true);
   update();
 
@@ -515,7 +516,10 @@ function useLocalVoice(url) {
     onTranscript: (text) => { orb.pulse(); return submit(text, { voice: true }); },
     onBargeIn: () => { if (state.turn) state.turn.speak = false; interrupt(); },
     onWake: () => announce('Reachwise is listening'),
-    onError: (message) => { banner('mic', message); update(); },
+    onError: (message) => {
+      transcript.querySelectorAll('.msg.spoken').forEach((n) => n.classList.remove('spoken')); // never heard: show it
+      banner('mic', message); update();
+    },
   });
   speaker = local;
   // the browser's hands-free loop and its cloud notice do not apply

@@ -183,5 +183,65 @@ class Words(unittest.TestCase):
         self.assertEqual(speakable('**Ask** at https://x.dev about B2B'), 'Ask at the link on screen about B to B')
 
 
+
+class SlowStt(Stt):
+    def transcribe(self, audio):
+        import time
+        time.sleep(0.15)
+        self.lengths = getattr(self, 'lengths', []) + [len(audio)]
+        return Heard('the whole sentence' if len(audio) > 30000 else 'half', 0.9)
+
+
+class Regressions(unittest.IsolatedAsyncioTestCase):
+    async def test_speaking_again_during_transcription_joins_one_utterance_and_one_reply(self):
+        brain, stt = Brain('Once. '), SlowStt()
+        s, events = make(stt, brain)
+        await speak(s)
+        await settle_briefly()
+        await speak(s)
+        await s.drain()
+        self.assertEqual(brain.asked, ['the whole sentence'])
+        self.assertEqual(len(of(events, 'audio')), 1)
+        self.assertGreater(stt.lengths[-1], stt.lengths[0])
+
+    async def test_interrupt_stops_typed_speech_and_nothing_follows(self):
+        s, events = make(Stt(), Brain())
+        s.start_say('One sentence. Two sentence. Three sentence. Four sentence.')
+        await asyncio.sleep(0.01)
+        for _ in range(10):
+            await s.feed(LOUD)
+        await s.drain()
+        kinds = [e['type'] for e in events]
+        self.assertNotIn('audio', kinds[kinds.index('stop_audio'):])
+        await s.close()
+
+    async def test_played_while_tools_run_is_thinking_and_keeps_the_follow_up_window(self):
+        s, _ = make(Stt('go'), Brain('Looking. ', hang=True), wake_required=False)
+        await speak(s)
+        await settle()
+        s.played()
+        self.assertEqual(s.state, 'thinking')
+        self.assertGreater(s.awake_until, s.clock())
+        await s.close()
+
+    async def test_a_stop_while_the_person_is_talking_keeps_listening(self):
+        s, _ = make(Stt(), Brain())
+        for _ in range(10):
+            await s.feed(LOUD)
+        await s.interrupt('user')
+        self.assertEqual(s.state, 'listening')
+
+    async def test_reset_input_drops_half_heard_audio(self):
+        s, _ = make(Stt(), Brain())
+        for _ in range(10):
+            await s.feed(LOUD)
+        s.reset_input()
+        self.assertEqual(s._utterance, [])
+
+
+async def settle_briefly():
+    await asyncio.sleep(0.03)
+
+
 if __name__ == '__main__':
     unittest.main()

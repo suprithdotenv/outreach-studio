@@ -10,7 +10,16 @@ const { spawn } = require('child_process');
 const config = require('../config');
 
 const MODEL = () => process.env.BRAIN_MODEL || 'claude-opus-5-6';
-const OLLAMA_URL = () => process.env.OLLAMA_URL || 'http://127.0.0.1:11434';
+// only this machine: "local" must mean the text does not leave it
+const OLLAMA_URL = () => (/^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\/?$/.test(process.env.OLLAMA_URL || '') ? process.env.OLLAMA_URL.replace(/\/$/, '') : 'http://127.0.0.1:11434');
+// Why the local model cannot answer, or null when it can.
+async function localProblem() {
+  try {
+    const res = await fetch(`${OLLAMA_URL()}/api/tags`, { signal: AbortSignal.timeout(2000) });
+    const names = ((await res.json()).models || []).map((m) => m.name);
+    return names.some((n) => n === OLLAMA_MODEL() || n === `${OLLAMA_MODEL()}:latest`) ? null : `The local model ${OLLAMA_MODEL()} is not downloaded.`;
+  } catch (e) { return 'Ollama is not running on this computer.'; }
+}
 const OLLAMA_MODEL = () => process.env.OLLAMA_MODEL || 'qwen3.5:4b';
 const cloudProvider = () => (config.anthropicKey ? 'anthropic' : process.env.LLM_PROVIDER === 'claude-cli' && !config.isProduction ? 'claude-cli' : null);
 // 'ollama' keeps conversation on this machine and is only used when asked for.
@@ -66,6 +75,9 @@ function lineFilter(onText, onCommand) {
     end() { if (line.startsWith('@@')) command(line); else if (line) emit(line); line = ''; passing = false; },
   };
 }
+
+// An interrupted turn must not go on to run tools or ask the model again.
+const halt = (signal) => { if (signal && signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); };
 
 // ---------- claude CLI ----------
 function cli({ system, prompt, webTools, effort, signal, onText, onToolUse, timeoutMs }) {
@@ -137,7 +149,7 @@ async function converseCli({ system, history, state, tools, runTool, onText, sig
     filter.end();
     if (!calls.length) break;
     const out = [];
-    for (const c of calls.slice(0, 6)) out.push(`${c.name} -> ${JSON.stringify(await runTool(c.name, c.input))}`);
+    for (const c of calls.slice(0, 6)) { halt(signal); out.push(`${c.name} -> ${JSON.stringify(await runTool(c.name, c.input))}`); }
     results += `\n\nYou already said: ${JSON.stringify(text)}\nTool results:\n${out.join('\n')}\nContinue without repeating yourself. If nothing more needs saying, write nothing.`;
   }
   return text.trim();
@@ -163,6 +175,7 @@ async function converseApi({ system, history, state, tools, runTool, onText, sig
     messages.push({ role: 'assistant', content: res.content });
     const results = [];
     for (const b of res.content.filter((x) => x.type === 'tool_use')) {
+      halt(signal);
       const out = await runTool(b.name, b.input || {});
       results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(out), is_error: !!out.error });
     }
@@ -198,6 +211,7 @@ async function converseOllama({ system, history, state, tools, runTool, onText, 
   const defs = tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
   let text = '';
   for (let step = 0; step < 4; step++) {
+    halt(signal);
     let said = ''; const calls = [];
     await ollamaChat({ messages, tools: defs, stream: true }, signal, (m) => {
       if (m.content && (said || m.content.trim())) {
@@ -208,7 +222,10 @@ async function converseOllama({ system, history, state, tools, runTool, onText, 
     });
     if (!calls.length) break;
     messages.push({ role: 'assistant', content: said, tool_calls: calls });
-    for (const c of calls.slice(0, 6)) messages.push({ role: 'tool', tool_name: c.function.name, content: JSON.stringify(await runTool(c.function.name, c.function.arguments || {})) });
+    for (const c of calls.slice(0, 6)) {
+      halt(signal);
+      messages.push({ role: 'tool', tool_name: c.function.name, content: JSON.stringify(await runTool(c.function.name, c.function.arguments || {})) });
+    }
   }
   return text.trim();
 }
@@ -277,4 +294,4 @@ const research = async (o) => {
   return use === 'claude-cli' ? researchCli(o) : researchApi(o);
 };
 
-module.exports = { provider, researchProvider, converse, research, judge, lineFilter, setClient, MODEL };
+module.exports = { localProblem, provider, researchProvider, converse, research, judge, lineFilter, setClient, MODEL };

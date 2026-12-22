@@ -32,6 +32,8 @@ class Reachwise:
             try:
                 cid = self._ensure_conversation()
                 for attempt in range(6):
+                    if stop.is_set():
+                        return
                     try:
                         holder['r'] = urllib.request.urlopen(self._request(f'/brain/conversations/{cid}/turn', {'text': text[:2000], 'turn_id': str(uuid.uuid4())}), timeout=120)
                         break
