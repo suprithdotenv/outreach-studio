@@ -1,14 +1,15 @@
 // Template fallback (NOT AI). Uses only fields present on the lead/campaign.
 // Interpolated values must not end in sentence punctuation (avoids "Inc..").
 const clean = (s) => String(s || '').trim().replace(/[.!?]+$/, '').trim();
-const firstName = (lead) => (lead.name || '').trim().split(/\s+/)[0] || 'there';
+// A prospect saved as an organisation (name == company) is greeted as a team, not by the first word of its name.
+const firstName = (lead) => (clean(lead.company) && clean(lead.name) === clean(lead.company) ? `${clean(lead.company)} team` : (lead.name || '').trim().split(/\s+/)[0] || 'there');
 const defaultSubject = (lead) => (clean(lead.company) ? `Quick question for ${clean(lead.company)}` : 'Quick introduction');
 
 function role(lead) {
   const title = clean(lead.job_title); const company = clean(lead.company);
   if (title && company) return `you're ${title} at ${company}`;
   if (title) return `you work as ${title}`;
-  if (company) return `you're at ${company}`;
+  if (company && clean(lead.name) !== company) return `you're at ${company}`;
   return null;
 }
 
