@@ -13,6 +13,8 @@ function getClient() {
   return client;
 }
 
+const setClient = (c) => { client = c; }; // tests inject a fake
+
 // Provider order: Anthropic, then Groq, then labeled template fallback.
 // LLM_PROVIDER=claude-cli uses the local `claude` CLI (your own Claude Code login) when no API key is set. Local use only.
 const cliOk = () => process.env.LLM_PROVIDER === 'claude-cli' && !config.isProduction;
@@ -137,4 +139,4 @@ async function askWithSearch(system, user, { timeoutMs = 300000 } = {}) {
   throw new Error('AI web search needs ANTHROPIC_API_KEY or the local claude CLI (LLM_PROVIDER=claude-cli). Groq and the template fallback cannot search the web.');
 }
 
-module.exports = { generateMessage, reviewSafety, isAvailable, providerName, ask, askWithSearch, canSearch };
+module.exports = { generateMessage, reviewSafety, isAvailable, providerName, ask, askWithSearch, canSearch, setClient };

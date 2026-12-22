@@ -1,6 +1,7 @@
 // Heuristic safety validation (+ optional LLM review when ANTHROPIC_API_KEY is set).
 // Heuristics are not a guarantee; a human still approves every message.
 const llm = require('./llm');
+const { fillPlaceholders } = require('./placeholders');
 
 const R = (re) => new RegExp(re, 'i');
 const RULES = [
@@ -54,7 +55,8 @@ async function validateMessage({ subject, body }) {
     issues = ruleCheck(text);
     if (llm.isAvailable()) {
       try {
-        const extra = await llm.reviewSafety(text);
+        // The unfilled sender-name slot is not a tone problem (sending is blocked separately until it is filled).
+        const extra = await llm.reviewSafety(fillPlaceholders(text, { sender_name: 'Alex' }));
         issues = issues.concat(extra);
         reviewedBy = 'rules+llm';
       } catch (e) {

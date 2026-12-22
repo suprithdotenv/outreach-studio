@@ -21,7 +21,7 @@ app.use((req, res, next) => {
   res.set('Referrer-Policy', 'no-referrer');
   res.set('X-Frame-Options', 'DENY');
   res.set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
-  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   let supa = '';
   try { if (config.supabaseUrl) supa = ' ' + new URL(config.supabaseUrl).origin; } catch (e) { /* invalid URL: omit */ }
   res.set('Content-Security-Policy', [
@@ -69,6 +69,8 @@ api.post(['/messages/generate', '/messages/:id/regenerate', '/messages/:id/valid
   '/leads/import', '/leads/import/preview', '/leads/bulk', '/campaigns/:id/generate', '/discover/parse', '/discover/search', '/discover/accept',
   '/events/:id/discover', '/events/:id/turn', '/events/:id/import', '/events/:id/prospects/:leadId/pitch', '/events/:id/pitch-bulk', '/events/:id/deals/:leadId/suggest-reply',
   '/events/:id/prospects/:leadId/verify', '/events/:id/prospects/:leadId/find-route', '/events/:id/documents', '/marketplace/events/:id/propose', '/billing/checkout'], limiter);
+api.post('/brain/conversations/:id/turn', limiter);
+api.use('/brain', require('./routes/brain'));
 api.use('/email', require('./routes/gmail').authed);
 api.use('/marketplace', require('./routes/marketplace').authed);
 api.use('/billing', require('./routes/billing').router);
@@ -111,6 +113,8 @@ if (require.main === module) {
   app.listen(config.port, () => {
     console.log(`Listening on http://localhost:${config.port}`);
     if (config.devMode) require('./services/research/worker').startInProcess(); // in-memory data cannot be shared with a separate worker
+    const brainTasks = require('./brain/tasks');
+    if (brainTasks.shouldRunInline()) brainTasks.start(); // picks up queued and interrupted research
     if (config.devMode && process.env.SEED_DEMO !== '0') require('./devSeed').seed(`http://127.0.0.1:${config.port}`).then((r) => console.log(`Demo data ready: ${r.events} Bangalore events (club, fest, NGO, agency) plus open-to-sponsor businesses. All fictional.`), (e) => console.warn('Demo seed failed:', e.message));
     if (config.devMode) console.warn('DEV MODE (DEV_MODE=1): using in-memory data and NO real authentication.');
     else if (!config.supabaseConfigured) console.warn('Supabase not configured: /api returns 503. Set SUPABASE_URL and SUPABASE_ANON_KEY, or DEV_MODE=1 for local dev.');

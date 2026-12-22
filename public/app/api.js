@@ -42,6 +42,24 @@ export async function signOut() {
   toLogin();
 }
 
+// Authenticated fetch that returns the raw Response (for streamed replies). Same token and one-refresh retry as apiFull.
+export async function apiStream(method, path, body, signal) {
+  const send = (token) => fetch('/api' + path, {
+    method, signal,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  let token = await getToken(false);
+  if (!token) { toLogin(); throw new Error('Not signed in'); }
+  let res = await send(token);
+  if (res.status === 401 && !localStorage.getItem('devToken')) {
+    token = await getToken(true);
+    if (token) res = await send(token);
+  }
+  if (res.status === 401) { toLogin(); throw new Error('Session expired'); }
+  return res;
+}
+
 // Returns {data, headers}. Errors carry .status and .data (server body, incl. details.code).
 export async function apiFull(method, path, body) {
   const send = (token) => fetch('/api' + path, {

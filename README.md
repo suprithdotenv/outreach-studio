@@ -4,6 +4,21 @@
 
 The product, end to end: a chat-style **brief** per event, a **research agent** (job queue + worker) that fills a shared companies table with tiers, evidence and sources, a **matching engine** (capacity, willingness, reply score, expected value, a core/stretch/explore portfolio, reasons with source links, your corrections), **contact routes** with confidence, a **pitch writer** (facts with sources, reviewer pass, safety check, tone presets, walk-in and phone scripts), a **document kit** (tiered deck, one-pager, agreement template, NGO/CSR pack, media kit), **sending** (Gmail OAuth, Resend, mailto; follow-ups stop on reply), a **deal room**, a **deliverables tracker** and **sponsor reports** (PDF + share link), **memory and handover**, a **marketplace** (open-to-sponsor business profiles and a brand inbox), **plans and credits** (Razorpay test mode), and **ML readiness** (outcome logging, admin metrics, dataset export, baseline trainer). The earlier lead/campaign/sequence tools remain under "Outreach". Express API + vanilla JS frontend + Supabase (Postgres + Auth). **LinkedIn is copy-ready drafts only; there is no LinkedIn automation or scraping.**
 
+## The assistant (voice-first)
+`/app/` is a single conversation: say or type what you want to achieve, and Reachwise researches who can help, shows the evidence, and drafts the outreach. Nothing is sent until you tap Approve and then Send. The earlier dashboard is at `/app/studio.html` ("All my outreach").
+
+```
+npm install
+npm run dev:assistant   # local, in-memory, uses your Claude Code login (`claude` CLI)
+```
+For a real deployment:
+1. Run `supabase/migrations/006_assistant.sql` after 005. It also tightens the `research_jobs` insert policy.
+2. Set `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (the server writes tasks, evidence and usage with it).
+3. **Host on a long-running Node server** (`npm start`). Research takes minutes. On Vercel the function limit is 60s, so research only runs if you also host `npm run worker` elsewhere with the same Supabase project; the daily cron does not run it.
+4. Serve over HTTPS: browsers only allow the microphone on HTTPS or localhost.
+
+Voice uses the browser's own speech recognition and synthesis (no extra keys; your browser vendor may process the audio). Browsers without speech recognition, such as Firefox, are text only. Design, review decisions and API: `docs/brain/DESIGN.md`.
+
 ## Quick start (everything on mocks, no keys)
 ```
 npm install
